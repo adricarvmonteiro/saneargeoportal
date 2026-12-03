@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Geoportal do Projeto Sanear Amazônia — Região 1. Realização IEB.">
+    <meta name="theme-color" content="#0B2A4A">
+    <title>Geoportal Sanear Amazônia — Região 1</title>
+    <link rel="icon" type="image/png" href="assets/logo_ieb.png">
+
+    <!-- Tipografia: Inter (UI) + JetBrains Mono (coordenadas / CPF) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- Ícones (família única: Font Awesome 6) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <!-- Tailwind CSS (utilitários de layout) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+                    },
+                    colors: {
+                        ieb: { blue: '#1B5AA6', navy: '#0B2A4A', green: '#8DC63F', greenDark: '#4D7C1F' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Design system do geoportal -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="text-slate-800 overflow-hidden is-locked">
+
+    <!-- ================= TELA DE ACESSO ================= -->
+    <div id="auth-screen" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <div class="auth-bg" aria-hidden="true"></div>
+        <div class="auth-wrap">
+            <aside class="auth-side" aria-hidden="true">
+                <span class="auth-side-eyebrow">Geoportal institucional</span>
+                <p class="auth-side-title">Sanear Amazônia</p>
+                <p class="auth-side-text">Acompanhamento integrado de execução do Sanear Xingu em Porto de Moz (PA).</p>
+                <ul class="auth-side-list">
+                    <li><i class="fa-solid fa-droplet"></i> Construção de tecnologias sociais</li>
+                    <li><i class="fa-solid fa-seedling"></i> Acompanhamento SAFISP</li>
+                    <li><i class="fa-solid fa-map-location-dot"></i> Mapa interativo das famílias</li>
+                </ul>
+            </aside>
+
+            <form id="auth-form" class="auth-card" novalidate autocomplete="off">
+                <img src="assets/logo_ieb.png" alt="IEB — Instituto Internacional de Educação do Brasil" class="auth-logo" width="156" height="60">
+                <div class="space-y-1">
+                    <h1 id="auth-title" class="auth-title">Acesso restrito</h1>
+                    <p class="auth-sub">Entre com suas credenciais para visualizar o geoportal.</p>
+                </div>
+
+                <div class="field">
+                    <label for="auth-user" class="field-label">Usuário</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user field-icon" aria-hidden="true"></i>
+                        <input id="auth-user" name="username" type="text" class="field-input auth-input pl-9" autocomplete="username" autocapitalize="characters" spellcheck="false" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="auth-pass" class="field-label">Senha</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock field-icon" aria-hidden="true"></i>
+                        <input id="auth-pass" name="password" type="password" class="field-input auth-input pl-9 pr-10" autocomplete="current-password" required aria-describedby="auth-error">
+                        <button id="auth-toggle-pass" type="button" class="field-clear" aria-label="Mostrar senha"><i class="fa-solid fa-eye" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+
+                <p id="auth-error" class="auth-error" role="alert" hidden></p>
+
+                <button id="auth-submit" type="submit" class="btn btn-lg btn-safisp w-full">
+                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                    <span>Entrar</span>
+                </button>
+
+                <p class="auth-foot"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Uso exclusivo da equipe do projeto. Os dados contêm informações pessoais dos beneficiários.</p>
+            </form>
+        </div>
+    </div>
+
+    <a href="#main-content" class="skip-link">Pular para o conteúdo</a>
+
+    <!-- ================= BARRA SUPERIOR INSTITUCIONAL ================= -->
+    <header class="app-header">
+        <!-- Marca -->
+        <div class="flex items-center gap-3.5 min-w-0">
+            <img src="assets/logo_ieb.png" alt="IEB — Instituto Internacional de Educação do Brasil" class="brand-logo" width="104" height="40">
+            <span class="brand-divider hidden sm:block" aria-hidden="true"></span>
+            <div class="hidden sm:block min-w-0">
+                <p class="brand-title truncate">Geoportal Sanear Amazônia</p>
+                <p class="brand-sub truncate">Região 1 · Porto de Moz / Resex Verde para Sempre</p>
+            </div>
+        </div>
+
+        <!-- Navegação principal (Visão Geral | Frentes) -->
+        <nav class="seg" aria-label="Navegação principal">
+            <button data-nav-view="overview" class="nav-mode-btn active-overview" type="button">
+                <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
+                <span>Visão Geral</span>
+            </button>
+            <button data-nav-view="sanear" class="nav-mode-btn text-slate-600" type="button">
+                <i class="fa-solid fa-droplet" aria-hidden="true"></i>
+                <span>Sanear <span class="hidden md:inline">(TS's)</span></span>
+            </button>
+            <button data-nav-view="safisp" class="nav-mode-btn text-slate-600" type="button">
+                <i class="fa-solid fa-seedling" aria-hidden="true"></i>
+                <span>SAFISP</span>
+            </button>
+        </nav>
+
+        <!-- Ações -->
+        <div class="flex items-center gap-2.5 shrink-0">
+            <span id="topbar-live-badge" class="header-badge hidden lg:inline-flex">
+                <span class="dot" aria-hidden="true"></span>
+                <span id="header-total-badge" class="tabular">142 famílias</span>
+            </span>
+            <button id="btn-topbar-table" class="btn btn-dark" type="button" aria-label="Abrir tabela de famílias e exportar CSV">
+                <i class="fa-solid fa-table-list" aria-hidden="true"></i>
+                <span class="hidden sm:inline">Tabela / CSV</span>
+            </button>
+            <button id="btn-logout" class="btn btn-ghost btn-icon" type="button" title="Sair" aria-label="Sair do geoportal">
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- VISÃO 1: PAINEL EXECUTIVO (TELA INICIAL)                            -->
+    <!-- =================================================================== -->
+    <section id="view-dashboard" aria-label="Painel executivo">
+        <div id="main-content" class="max-w-7xl mx-auto px-4 md:px-8 py-7 space-y-6">
+
+            <!-- Cabeçalho da página -->
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div class="space-y-1.5 max-w-3xl">
+                    <span class="eyebrow">Painel executivo · Região 1</span>
+                    <h1 class="page-title">Projeto Sanear Amazônia</h1>
+                    <p class="page-lead">
+                        Acompanhamento integrado de execução do Sanear Xingu em Porto de Moz (PA).
+                    </p>
+                </div>
+                <div class="partner-strip" aria-label="Instituições">
+                    <span><strong>Realização</strong> IEB</span>
+                    <span class="sep" aria-hidden="true"></span>
+                    <span><strong>Gestão</strong> Memorial Chico Mendes</span>
+                    <span class="sep" aria-hidden="true"></span>
+                    <span><strong>Apoio</strong> MDS</span>
+                </div>
+            </div>
+
+            <!-- Meta global -->
+            <div class="hero-card">
+                <div class="hero-pattern" aria-hidden="true"></div>
+                <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <div class="lg:col-span-5 space-y-2">
+                        <span class="hero-eyebrow"><i class="fa-solid fa-bullseye" aria-hidden="true"></i> Meta global · SIG Cisternas</span>
+                        <div class="flex items-baseline gap-2">
+                            <span id="dash-meta-cad" class="hero-value tabular">142</span>
+                            <span class="hero-of">/ 344 famílias cadastradas</span>
+                        </div>
+                        <span id="dash-meta-pct" class="hero-pill tabular">41% atingido</span>
+                    </div>
+                    <div class="lg:col-span-7 space-y-3">
+                        <div class="hero-track" role="progressbar" aria-label="Progresso da meta global">
+                            <div id="dash-meta-bar" class="hero-fill" style="width: 41%"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="hero-stat">
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                <span id="dash-meta-gps" class="tabular">104 no mapa (GPS)</span>
+                            </div>
+                            <div class="hero-stat">
+                                <i class="fa-solid fa-satellite-dish" aria-hidden="true"></i>
+                                <span id="dash-meta-pend-gps" class="tabular">38 aguardando GPS</span>
+                            </div>
+                            <div class="hero-stat">
+                                <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+                                <span id="dash-meta-remaining" class="tabular">Restam 202 p/ meta</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DUAS FRENTES DE EXECUÇÃO -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+                <!-- FRENTE 1: SANEAR -->
+                <article class="front-entry-card front-sanear">
+                    <header class="flex items-start gap-3.5">
+                        <div class="front-icon"><i class="fa-solid fa-droplet" aria-hidden="true"></i></div>
+                        <div class="min-w-0">
+                            <span class="front-kicker">Frente 1 de execução</span>
+                            <h2 class="front-title">Sanear — Construção de TS's</h2>
+                            <p class="front-desc">SIG Cisternas, modelos de TS's, obras e capacitação em Água &amp; Saúde</p>
+                        </div>
+                    </header>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="kpi">
+                            <span class="kpi-label">SIG Cisternas</span>
+                            <div class="kpi-row">
+                                <span id="dash-f1-total" class="kpi-value tabular">142</span>
+                                <span id="dash-f1-gps" class="kpi-meta tabular">(104 GPS)</span>
+                            </div>
+                        </div>
+                        <div class="kpi kpi-accent-amber">
+                            <span class="kpi-label">Obras de TS's</span>
+                            <div class="kpi-row">
+                                <span id="dash-f1-obras" class="kpi-value tabular">10</span>
+                                <span class="kpi-meta">iniciadas</span>
+                            </div>
+                        </div>
+                        <div class="kpi">
+                            <span class="kpi-label">Cap. Água e Saúde</span>
+                            <div class="kpi-row">
+                                <span id="dash-f1-agua" class="kpi-value tabular">100</span>
+                                <span id="dash-f1-agua-pct" class="chip chip-sky tabular">70%</span>
+                            </div>
+                        </div>
+                        <div class="kpi">
+                            <span class="kpi-label">Modelos de TS's</span>
+                            <dl class="kpi-list">
+                                <div><dt>Mod. 24 · Terra Firme</dt><dd id="dash-f1-mod24" class="tabular">117</dd></div>
+                                <div><dt>Mod. 26 · Várzea</dt><dd id="dash-f1-mod26" class="tabular">25</dd></div>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <button id="btn-enter-sanear" class="btn btn-lg btn-sanear w-full" type="button">
+                        <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                        <span>Explorar mapa — Sanear (TS's)</span>
+                        <i class="fa-solid fa-arrow-right btn-arrow" aria-hidden="true"></i>
+                    </button>
+                </article>
+
+                <!-- FRENTE 2: SAFISP -->
+                <article class="front-entry-card front-safisp">
+                    <header class="flex items-start gap-3.5">
+                        <div class="front-icon"><i class="fa-solid fa-seedling" aria-hidden="true"></i></div>
+                        <div class="min-w-0">
+                            <span class="front-kicker">Frente 2 de execução</span>
+                            <h2 class="front-title">SAFISP — Fomento Rural</h2>
+                            <p class="front-desc">Acompanhamento social e produtivo · Memorial Chico Mendes</p>
+                        </div>
+                    </header>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="kpi">
+                            <span class="kpi-label">Fomento aprovado</span>
+                            <div class="kpi-row">
+                                <span id="dash-f2-fomento" class="kpi-value tabular">136</span>
+                                <span id="dash-f2-fomento-sub" class="kpi-meta tabular">5 apos. • 1 não</span>
+                            </div>
+                        </div>
+                        <div class="kpi">
+                            <span class="kpi-label">Cap. GAPA (Etapa 3)</span>
+                            <div class="kpi-row">
+                                <span id="dash-f2-gapa" class="kpi-value tabular">42</span>
+                                <span id="dash-f2-gapa-pct" class="chip chip-indigo tabular">30%</span>
+                            </div>
+                        </div>
+                        <div class="kpi">
+                            <span class="kpi-label">Diagnóstico (1ª visita)</span>
+                            <div class="kpi-row">
+                                <span id="dash-f2-diag" class="kpi-value tabular">106</span>
+                                <span id="dash-f2-diag-pct" class="chip chip-sky tabular">75%</span>
+                            </div>
+                        </div>
+                        <div class="kpi">
+                            <span class="kpi-label">Proj. Produtivo (2ª visita)</span>
+                            <div class="kpi-row">
+                                <span id="dash-f2-pp" class="kpi-value tabular">38</span>
+                                <span id="dash-f2-pp-pct" class="chip chip-teal tabular">27%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="btn-enter-safisp" class="btn btn-lg btn-safisp w-full" type="button">
+                        <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                        <span>Explorar mapa — SAFISP</span>
+                        <i class="fa-solid fa-arrow-right btn-arrow" aria-hidden="true"></i>
+                    </button>
+                </article>
+            </div>
+
+            <!-- COMUNIDADES + FLUXO SAFISP -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+                <section class="card lg:col-span-7" aria-labelledby="h-comunidades">
+                    <div class="card-head">
+                        <div>
+                            <h2 id="h-comunidades" class="card-title"><i class="fa-solid fa-house-chimney" aria-hidden="true"></i> Andamento por comunidade</h2>
+                            <p class="card-sub">Clique em uma comunidade para abri-la diretamente no mapa</p>
+                        </div>
+                        <span class="chip chip-neutral">5 comunidades</span>
+                    </div>
+                    <div class="overflow-x-auto -mx-1">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Comunidade</th>
+                                    <th scope="col" class="text-center">Famílias</th>
+                                    <th scope="col" class="text-center">Água/Saúde</th>
+                                    <th scope="col" class="text-center">GAPA</th>
+                                    <th scope="col" class="text-center">Diagn.</th>
+                                    <th scope="col" class="text-center">Proj. Prod.</th>
+                                    <th scope="col" class="text-center">Obras TS's</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-communities-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card lg:col-span-5" aria-labelledby="h-fluxo">
+                    <div class="card-head">
+                        <div>
+                            <h2 id="h-fluxo" class="card-title"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> Fluxo SAFISP · 12 etapas</h2>
+                            <p class="card-sub">Mín. 7 atividades (4 visitas individuais + 3 coletivas)</p>
+                        </div>
+                    </div>
+                    <ol class="steps">
+                        <li class="step is-done">
+                            <span class="step-marker"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                            <span class="step-text"><strong>1–2</strong> Mobilização, seleção e pré-consulta</span>
+                            <span class="chip chip-green">Concluída</span>
+                        </li>
+                        <li class="step is-active">
+                            <span class="step-marker">3</span>
+                            <span class="step-text"><strong>Capacitação GAPA</strong> <em>formativo</em></span>
+                            <span id="dash-step-gapa" class="chip chip-indigo tabular">42 famílias</span>
+                        </li>
+                        <li class="step is-active">
+                            <span class="step-marker">4</span>
+                            <span class="step-text"><strong>Diagnóstico familiar</strong> <em>1ª visita ind.</em></span>
+                            <span id="dash-step-diag" class="chip chip-sky tabular">106 famílias</span>
+                        </li>
+                        <li class="step is-active">
+                            <span class="step-marker">5</span>
+                            <span class="step-text"><strong>Projeto produtivo</strong> <em>2ª visita ind.</em></span>
+                            <span id="dash-step-pp" class="chip chip-teal tabular">38 famílias</span>
+                        </li>
+                        <li class="step is-next">
+                            <span class="step-marker">6</span>
+                            <span class="step-text"><strong>Educação financeira</strong> <em>1ª coletiva</em></span>
+                            <span class="chip chip-outline">Próxima</span>
+                        </li>
+                        <li class="step is-pending">
+                            <span class="step-marker">7</span>
+                            <span class="step-text"><strong>7–8</strong> 1ª parcela (1P) e pós-1P <em>3ª visita ind.</em></span>
+                            <span class="chip chip-muted">Aguardando</span>
+                        </li>
+                        <li class="step is-pending">
+                            <span class="step-marker">9</span>
+                            <span class="step-text"><strong>9–12</strong> Políticas públicas, 2ª parcela, pós-2P e autonomia</span>
+                            <span class="chip chip-muted">Aguardando</span>
+                        </li>
+                    </ol>
+                </section>
+            </div>
+
+            <!-- Rodapé institucional -->
+            <footer class="app-footer">
+                <div class="flex items-center gap-3">
+                    <img src="assets/logo_ieb.png" alt="IEB" class="h-7 w-auto" width="73" height="28" loading="lazy">
+                    <span>Instituto Internacional de Educação do Brasil · Gestão: Memorial Chico Mendes · Apoio: MDS</span>
+                </div>
+                <span class="font-mono">SIRGAS/WGS 84 (EPSG:4326) · Região 1</span>
+            </footer>
+        </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VISÃO 2: MAPA INTERATIVO POR FRENTE                                  -->
+    <!-- =================================================================== -->
+    <section id="view-map" class="hidden" aria-label="Mapa interativo">
+
+        <!-- Painel lateral -->
+        <aside id="sidebar" class="z-[1000] flex flex-col" aria-label="Painel de indicadores, camadas e filtros">
+
+            <div id="sidebar-front-header" class="front-header">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div id="sidebar-front-icon" class="front-header-icon">
+                            <i class="fa-solid fa-droplet"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span id="sidebar-front-kicker" class="front-header-kicker">Frente 1 de Execução</span>
+                            <h2 id="sidebar-front-title" class="front-header-title truncate">Sanear — Construção de TS's</h2>
+                        </div>
+                    </div>
+                    <button id="btn-back-overview" class="front-header-back" type="button" title="Voltar ao painel geral">
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Painel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Abas -->
+            <div class="tabs" role="tablist">
+                <button data-tab="indicadores" class="tab-btn active" type="button" role="tab">
+                    <i class="fa-solid fa-chart-simple" aria-hidden="true"></i><span>Indicadores</span>
+                </button>
+                <button data-tab="camadas" class="tab-btn" type="button" role="tab">
+                    <i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Camadas</span>
+                </button>
+                <button data-tab="filtros" class="tab-btn" type="button" role="tab">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Buscar &amp; filtrar</span>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-4 sidebar-body">
+
+                <!-- ================= ABA 1: INDICADORES ================= -->
+                <div id="tab-content-indicadores" class="tab-pane space-y-3.5" role="tabpanel">
+
+                    <!-- FRENTE 1: SANEAR -->
+                    <div id="front-panel-sanear" class="space-y-3">
+                        <p class="hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Clique em um indicador para filtrar o mapa</p>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">Construção de TS's</h3>
+                                    <p class="panel-sub">Execução física das tecnologias sociais</p>
+                                </div>
+                                <span id="ts-pct-badge" class="chip chip-amber tabular">10 em andamento</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button id="btn-quick-ts-and" class="stat-btn tone-amber" type="button">
+                                    <span class="stat-label">Iniciadas</span>
+                                    <span id="stat-ts-emandamento" class="stat-value tabular">10</span>
+                                </button>
+                                <button id="btn-quick-ts-conc" class="stat-btn tone-green" type="button">
+                                    <span class="stat-label">Concluídas</span>
+                                    <span id="stat-ts-concluida" class="stat-value tabular">0</span>
+                                </button>
+                                <button id="btn-quick-ts-nao" class="stat-btn tone-slate" type="button">
+                                    <span class="stat-label">Não iniciadas</span>
+                                    <span id="stat-ts-naoiniciada" class="stat-value tabular">132</span>
+                                </button>
+                            </div>
+                            <div class="bar">
+                                <div id="ts-bar-conc" class="bar-seg bg-emerald-600" style="width:0"></div>
+                                <div id="ts-bar-and" class="bar-seg bg-amber-400" style="width: 7%"></div>
+                                <div id="ts-bar-nao" class="bar-seg bg-slate-300" style="width: 93%"></div>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">Cap. Água e Saúde Ambiental</h3>
+                                    <p class="panel-sub">Gestão de água (transversal TS's + SAFISP)</p>
+                                </div>
+                                <span id="cap-agua-pct" class="chip chip-sky tabular">70%</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="btn-quick-cap-agua-sim" class="stat-btn tone-sky" type="button">
+                                    <span class="stat-label">Realizada</span>
+                                    <span id="stat-cap-agua-sim" class="stat-value tabular">100</span>
+                                </button>
+                                <button id="btn-quick-cap-agua-pend" class="stat-btn tone-slate" type="button">
+                                    <span class="stat-label">Pendente</span>
+                                    <span id="stat-cap-agua-pend" class="stat-value tabular">42</span>
+                                </button>
+                            </div>
+                            <div class="bar">
+                                <div id="cap-agua-bar" class="bar-seg bg-sky-600" style="width: 70%"></div>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">SIG Cisternas &amp; modelos de TS's</h3>
+                                    <p class="panel-sub">Georreferenciamento e tipologia</p>
+                                </div>
+                                <span id="sig-pct-badge" class="chip chip-green tabular">142 famílias</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="btn-quick-sig-cad" class="stat-btn tone-green" type="button">
+                                    <span class="stat-label">No mapa (GPS)</span>
+                                    <span id="stat-sig-cadastrada" class="stat-value tabular">104</span>
+                                </button>
+                                <button id="btn-quick-sig-nao" class="stat-btn tone-amber" type="button">
+                                    <span class="stat-label">Pendente GPS</span>
+                                    <span id="stat-sig-naocadastrada" class="stat-value tabular">38</span>
+                                </button>
+                                <button id="btn-quick-mod24" class="stat-btn tone-green" type="button">
+                                    <span class="stat-label">Mod. 24 · Terra Firme</span>
+                                    <span id="stat-mod-24" class="stat-value tabular">117</span>
+                                </button>
+                                <button id="btn-quick-mod26" class="stat-btn tone-cyan" type="button">
+                                    <span class="stat-label">Mod. 26 · Várzea</span>
+                                    <span id="stat-mod-26" class="stat-value tabular">25</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FRENTE 2: SAFISP -->
+                    <div id="front-panel-safisp" class="hidden space-y-3">
+                        <p class="hint"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> Clique em um indicador para filtrar o mapa</p>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">Elegibilidade Fomento Rural</h3>
+                                    <p class="panel-sub">Gestão Memorial Chico Mendes</p>
+                                </div>
+                                <span id="safisp-pct-badge" class="chip chip-green tabular">96% Sim</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button id="btn-quick-safisp-cad" class="stat-btn tone-green" type="button">
+                                    <span class="stat-label">Aprovado</span>
+                                    <span id="stat-safisp-cadastrado" class="stat-value tabular">136</span>
+                                </button>
+                                <button id="btn-quick-safisp-apos" class="stat-btn tone-purple" type="button">
+                                    <span class="stat-label">Aposentado(a)</span>
+                                    <span id="stat-safisp-aposentado" class="stat-value tabular">5</span>
+                                </button>
+                                <button id="btn-quick-safisp-nao" class="stat-btn tone-rose" type="button">
+                                    <span class="stat-label">Não</span>
+                                    <span id="stat-safisp-naocadastrado" class="stat-value tabular">1</span>
+                                </button>
+                            </div>
+                            <div class="bar">
+                                <div id="safisp-progress-bar" class="bar-seg bg-emerald-600" style="width: 96%"></div>
+                                <div id="safisp-bar-apos" class="bar-seg bg-purple-500" style="width: 3%"></div>
+                                <div id="safisp-bar-nao" class="bar-seg bg-rose-500" style="width: 1%"></div>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">Etapa 3 · Capacitação GAPA</h3>
+                                    <p class="panel-sub">Gestão de água p/ produção de alimentos</p>
+                                </div>
+                                <span id="cap-gapa-pct" class="chip chip-indigo tabular">30%</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="btn-quick-cap-gapa-sim" class="stat-btn tone-indigo" type="button">
+                                    <span class="stat-label">Realizada</span>
+                                    <span id="stat-cap-gapa-sim" class="stat-value tabular">42</span>
+                                </button>
+                                <button id="btn-quick-cap-gapa-pend" class="stat-btn tone-slate" type="button">
+                                    <span class="stat-label">Pendente</span>
+                                    <span id="stat-cap-gapa-pend" class="stat-value tabular">100</span>
+                                </button>
+                            </div>
+                            <div class="bar">
+                                <div id="cap-gapa-bar" class="bar-seg bg-indigo-600" style="width: 30%"></div>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">Etapa 4 · Diagnóstico familiar</h3>
+                                    <p class="panel-sub">1ª atividade individual (visita técnica)</p>
+                                </div>
+                                <span id="diag-safisp-pct" class="chip chip-sky tabular">75%</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button id="btn-quick-diag-sim" class="stat-btn tone-sky" type="button">
+                                    <span class="stat-label">Realizado</span>
+                                    <span id="stat-diag-safisp-sim" class="stat-value tabular">106</span>
+                                </button>
+                                <button id="btn-quick-diag-pend" class="stat-btn tone-slate" type="button">
+                                    <span class="stat-label">Aguardando</span>
+                                    <span id="stat-diag-safisp-pend" class="stat-value tabular">36</span>
+                                </button>
+                            </div>
+                            <div class="bar">
+                                <div id="diag-safisp-bar" class="bar-seg bg-sky-600" style="width: 75%"></div>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h3 class="panel-title">Etapa 5 · Projeto produtivo</h3>
+                                    <p class="panel-sub">2ª atividade individual (visita técnica)</p>
+                                </div>
+                                <span id="pp-pct-badge" class="chip chip-teal tabular">27%</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button id="btn-quick-pp-sim" class="stat-btn tone-teal" type="button">
+                                    <span class="stat-label">Realizado</span>
+                                    <span id="stat-pp-sim" class="stat-value tabular">38</span>
+                                </button>
+                                <button id="btn-quick-pp-verif" class="stat-btn tone-amber" type="button">
+                                    <span class="stat-label">Pendente</span>
+                                    <span id="stat-pp-verif" class="stat-value tabular">3</span>
+                                </button>
+                                <button id="btn-quick-pp-aguard" class="stat-btn tone-slate" type="button">
+                                    <span class="stat-label">Aguardando</span>
+                                    <span id="stat-pp-aguard" class="stat-value tabular">101</span>
+                                </button>
+                            </div>
+                            <div class="bar">
+                                <div id="pp-bar-ok" class="bar-seg bg-teal-600" style="width: 27%"></div>
+                                <div id="pp-bar-verif" class="bar-seg bg-amber-400" style="width: 2%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Comunidades -->
+                    <div class="panel">
+                        <span class="section-label">Comunidades · clique para filtrar</span>
+                        <div id="panel-communities-summary" class="space-y-1 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- ================= ABA 2: CAMADAS ================= -->
+                <div id="tab-content-camadas" class="tab-pane hidden space-y-4" role="tabpanel">
+
+                    <div class="panel">
+                        <h3 class="section-label"><i class="fa-solid fa-map" aria-hidden="true"></i> Mapa de fundo</h3>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button data-basemap="satellite" class="basemap-toggle-btn active" type="button">
+                                <i class="fa-solid fa-satellite" aria-hidden="true"></i>
+                                <span>Satélite</span>
+                            </button>
+                            <button data-basemap="googleMaps" class="basemap-toggle-btn" type="button">
+                                <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                                <span>Google Maps</span>
+                            </button>
+                            <button data-basemap="esriSatellite" class="basemap-toggle-btn" type="button" title="Satélite Esri sem rótulos">
+                                <i class="fa-solid fa-earth-americas" aria-hidden="true"></i>
+                                <span>Esri puro</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h3 class="section-label"><i class="fa-solid fa-palette" aria-hidden="true"></i> Colorir pontos por</h3>
+                        <div class="space-y-1.5">
+                            <label data-sym-group="sanear" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="construcao" checked>
+                                <div>
+                                    <span class="sym-title">Construção de TS's</span>
+                                    <span class="sym-desc">Amarelo = iniciada · Cinza = não iniciada</span>
+                                </div>
+                            </label>
+                            <label data-sym-group="sanear" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="cap_agua">
+                                <div>
+                                    <span class="sym-title">Cap. Água e Saúde Ambiental</span>
+                                    <span class="sym-desc">Azul = realizada · Cinza = pendente</span>
+                                </div>
+                            </label>
+                            <label data-sym-group="sanear" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="modelo">
+                                <div>
+                                    <span class="sym-title">Modelo de TS's (24 vs 26)</span>
+                                    <span class="sym-desc">Verde = Mod. 24 · Ciano = Mod. 26 Várzea</span>
+                                </div>
+                            </label>
+                            <label data-sym-group="safisp" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="diag_safisp">
+                                <div>
+                                    <span class="sym-title">Diagnóstico familiar (1ª visita)</span>
+                                    <span class="sym-desc">Azul = realizado · Cinza = aguardando</span>
+                                </div>
+                            </label>
+                            <label data-sym-group="safisp" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="projeto_prod">
+                                <div>
+                                    <span class="sym-title">Projeto produtivo (2ª visita)</span>
+                                    <span class="sym-desc">Verde = realizado · Âmbar = pend. · Cinza = aguard.</span>
+                                </div>
+                            </label>
+                            <label data-sym-group="safisp" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="cap_gapa">
+                                <div>
+                                    <span class="sym-title">Capacitação GAPA (Etapa 3)</span>
+                                    <span class="sym-desc">Índigo = realizada · Cinza = pendente</span>
+                                </div>
+                            </label>
+                            <label data-sym-group="safisp" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="safisp">
+                                <div>
+                                    <span class="sym-title">Fomento rural (elegibilidade)</span>
+                                    <span class="sym-desc">Verde = sim · Roxo = aposentado(a) · Vermelho = não</span>
+                                </div>
+                            </label>
+                            <label data-sym-group="both" class="sym-option">
+                                <input type="radio" name="symbology-mode" value="comunidade">
+                                <div>
+                                    <span class="sym-title">Por comunidade</span>
+                                    <span class="sym-desc">Uma cor por comunidade</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h3 class="section-label"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Camadas geográficas</h3>
+                        <div class="space-y-1.5">
+                            <label class="layer-row">
+                                <span class="layer-name"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Famílias (pontos)</span>
+                                <input type="checkbox" checked data-layer="Famílias" class="switch">
+                            </label>
+                            <label class="layer-row layer-sub">
+                                <span class="layer-name"><i class="fa-solid fa-circle-nodes text-slate-500" aria-hidden="true"></i> Agrupar pontos (cluster)</span>
+                                <input type="checkbox" checked id="toggle-cluster" class="switch">
+                            </label>
+                            <label class="layer-row">
+                                <span class="layer-name"><span class="w-3 h-3 rounded bg-sky-600 inline-block"></span> Comunidades (5)</span>
+                                <input type="checkbox" checked data-layer="Comunidades" class="switch">
+                            </label>
+                            <label class="layer-row">
+                                <span class="layer-name"><span class="w-4 h-1 rounded bg-sky-400 inline-block"></span> Rios principais</span>
+                                <input type="checkbox" checked data-layer="Rios Principais" class="switch">
+                            </label>
+                            <label class="layer-row">
+                                <span class="layer-name"><span class="w-3 h-3 rounded border-2 border-emerald-500 bg-emerald-200/40 inline-block"></span> Resex Verde para Sempre</span>
+                                <input type="checkbox" checked data-layer="Resex Verde para Sempre" class="switch">
+                            </label>
+                            <label class="layer-row">
+                                <span class="layer-name"><span class="w-3 h-3 rounded border-2 border-amber-500 bg-amber-200/30 inline-block"></span> Porto de Moz (limite)</span>
+                                <input type="checkbox" checked data-layer="Porto de Moz" class="switch">
+                            </label>
+                            <label class="layer-row">
+                                <span class="layer-name"><span class="w-3 h-3 rounded border border-slate-400 bg-slate-200 inline-block"></span> Brasil (estados / UFs)</span>
+                                <input type="checkbox" data-layer="Brasil" class="switch">
+                            </label>
+                            <button id="btn-zoom-para" class="btn btn-ghost btn-sm w-full" type="button">
+                                <i class="fa-solid fa-globe-americas" aria-hidden="true"></i> Ver contexto estadual (Pará)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= ABA 3: BUSCAR & FILTRAR ================= -->
+                <div id="tab-content-filtros" class="tab-pane hidden space-y-4" role="tabpanel">
+
+                    <div class="space-y-1.5 relative">
+                        <label for="search-input" class="section-label">Localizar família ou CPF</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass field-icon" aria-hidden="true"></i>
+                            <input id="search-input" type="search" autocomplete="off" placeholder="Nome, CPF ou comunidade…" class="field-input pl-9 pr-9">
+                            <button id="btn-clear-search" class="hidden field-clear" type="button" aria-label="Limpar busca"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                        </div>
+                        <div id="search-results" class="hidden absolute left-0 right-0 mt-1 max-h-64 bg-white border border-slate-200 rounded-xl shadow-2xl z-[2000] overflow-y-auto"></div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-head">
+                            <h3 class="section-label !mb-0">Filtros</h3>
+                            <button id="btn-reset-filters" class="link-danger" type="button"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Limpar</button>
+                        </div>
+
+                        <div class="field">
+                            <label for="filter-comunidade" class="field-label">Comunidade</label>
+                            <select id="filter-comunidade" class="field-select">
+                                <option value="all">Todas as comunidades</option>
+                                <option value="Por ti meu Deus">Por ti meu Deus</option>
+                                <option value="São Sebastião do Juçara">São Sebastião do Juçara</option>
+                                <option value="Jipuru">Jipuru</option>
+                                <option value="Nossa Senhora do Perpétuo Socorro do Rio Arimum">N. Sra. Perpétuo Socorro (Arimum)</option>
+                                <option value="Vila Paraíso">Vila Paraíso</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="filter-sig" class="field-label">Georreferenciamento (GPS)</label>
+                            <select id="filter-sig" class="field-select">
+                                <option value="all">Todas as famílias</option>
+                                <option value="georreferenciada">Com GPS (no mapa)</option>
+                                <option value="pendente_gps">Pendente coleta GPS</option>
+                            </select>
+                        </div>
+
+                        <div id="filters-group-sanear" class="field-group">
+                            <div class="field">
+                                <label for="filter-construcao" class="field-label">Construção de TS's</label>
+                                <select id="filter-construcao" class="field-select">
+                                    <option value="all">Todas as situações</option>
+                                    <option value="Em andamento">Iniciada / em andamento</option>
+                                    <option value="Concluída">Concluída</option>
+                                    <option value="Não iniciada">Não iniciada</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="filter-cap-agua" class="field-label">Cap. Água e Saúde Ambiental</label>
+                                <select id="filter-cap-agua" class="field-select">
+                                    <option value="all">Todas</option>
+                                    <option value="Realizada">Realizada (sim)</option>
+                                    <option value="Pendente">Pendente</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="filter-modelo" class="field-label">Modelo de TS's</label>
+                                <select id="filter-modelo" class="field-select">
+                                    <option value="all">Todos os modelos</option>
+                                    <option value="24">Modelo 24 — Terra Firme</option>
+                                    <option value="26">Modelo 26 — Várzea</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="filters-group-safisp" class="hidden field-group">
+                            <div class="field">
+                                <label for="filter-safisp" class="field-label">Elegibilidade Fomento Rural</label>
+                                <select id="filter-safisp" class="field-select">
+                                    <option value="all">Todas</option>
+                                    <option value="Sim">Aprovado (sim)</option>
+                                    <option value="Aposentado">Aposentado(a)</option>
+                                    <option value="NaoOuPendente">Não</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="filter-cap-gapa" class="field-label">Capacitação GAPA (Etapa 3)</label>
+                                <select id="filter-cap-gapa" class="field-select">
+                                    <option value="all">Todas</option>
+                                    <option value="Realizada">Realizada (sim)</option>
+                                    <option value="Pendente">Pendente</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="filter-diag-safisp" class="field-label">Diagnóstico familiar (1ª visita)</label>
+                                <select id="filter-diag-safisp" class="field-select">
+                                    <option value="all">Todos</option>
+                                    <option value="Realizado">Realizado (sim)</option>
+                                    <option value="Aguardando">Aguardando</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="filter-projeto-prod" class="field-label">Projeto produtivo (2ª visita)</label>
+                                <select id="filter-projeto-prod" class="field-select">
+                                    <option value="all">Todos</option>
+                                    <option value="realizado">Realizado (sim)</option>
+                                    <option value="verificacao">Pendente / não estava</option>
+                                    <option value="aguardando">Aguardando</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="result-count" aria-live="polite">
+                            Exibindo <span id="filtered-count-badge" class="tabular">142</span> de <span id="total-count-label" class="tabular">142</span> famílias
+                            <span id="filtered-mapped-sub" class="block tabular">(104 no mapa)</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <span class="section-label">Ir para comunidade</span>
+                        <div id="communities-cards-list" class="space-y-1.5"></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Área do mapa -->
+        <main id="map-container">
+            <!-- Ferramentas (superior esquerdo) -->
+            <div class="map-toolbar absolute top-4 left-4 z-[999]" role="toolbar" aria-label="Ferramentas do mapa">
+                <button id="toggle-sidebar" class="map-fab-btn" type="button" title="Ocultar/exibir painel lateral" aria-label="Ocultar ou exibir painel lateral">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                <span class="toolbar-sep" aria-hidden="true"></span>
+                <button id="btn-reset-view" class="map-fab-btn" type="button" title="Enquadrar todas as famílias" aria-label="Enquadrar todas as famílias">
+                    <i class="fa-solid fa-expand text-xs" aria-hidden="true"></i>
+                </button>
+                <button id="btn-measure" class="map-fab-btn" type="button" title="Medir distâncias" aria-label="Medir distâncias">
+                    <i class="fa-solid fa-ruler-combined text-xs" aria-hidden="true"></i>
+                </button>
+                <button id="btn-open-table" class="map-fab-btn" type="button" title="Abrir tabela de famílias" aria-label="Abrir tabela de famílias">
+                    <i class="fa-solid fa-table-list text-xs" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Filtro ativo -->
+            <div id="active-filter-banner" class="hidden floating-dark absolute top-4 left-1/2 -translate-x-1/2 z-[999] max-w-[90%]" role="status">
+                <i class="fa-solid fa-filter text-teal-300 text-[11px]" aria-hidden="true"></i>
+                <span id="active-filter-text" class="truncate">Filtro ativo</span>
+                <button id="btn-banner-table" class="pill-btn pill-primary" type="button">Tabela</button>
+                <button id="btn-banner-clear" class="pill-btn pill-muted" type="button">Limpar</button>
+            </div>
+
+            <!-- Mapa de fundo (superior direito) -->
+            <div class="map-basemap-switch absolute top-4 right-4 z-[999]">
+                <button data-quick-basemap="satellite" class="quick-base-btn active" type="button">
+                    <i class="fa-solid fa-satellite" aria-hidden="true"></i>
+                    <span>Satélite</span>
+                </button>
+                <button data-quick-basemap="googleMaps" class="quick-base-btn" type="button">
+                    <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+                    <span>Google Maps</span>
+                </button>
+                <span class="toolbar-sep" aria-hidden="true"></span>
+                <button id="btn-fullscreen" class="quick-icon-btn" type="button" title="Tela cheia" aria-label="Tela cheia">
+                    <i class="fa-solid fa-maximize text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Medição -->
+            <div id="measure-banner" class="hidden floating-dark absolute top-16 left-1/2 -translate-x-1/2 z-[999]" role="status">
+                <span class="flex items-center gap-1.5 text-teal-300"><i class="fa-solid fa-ruler" aria-hidden="true"></i> Medição</span>
+                <span id="measure-output" class="font-mono font-semibold text-white tabular">0.00 km</span>
+                <button id="btn-undo-measure" class="pill-btn pill-muted" type="button">Desfazer</button>
+                <button id="btn-clear-measure" class="pill-btn pill-danger" type="button">Encerrar</button>
+            </div>
+
+            <div id="map" role="region" aria-label="Mapa das famílias atendidas pelo Projeto Sanear Amazônia"></div>
+
+            <!-- Coordenadas do cursor -->
+            <div class="coords-chip absolute bottom-2 left-14 z-[998] pointer-events-none">
+                <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+                <span id="cursor-coords">Lat: -2.01000 | Lng: -52.38000</span>
+            </div>
+
+            <div id="toast-container" class="absolute bottom-14 left-1/2 -translate-x-1/2 z-[1500] flex flex-col items-center gap-2" aria-live="polite"></div>
+        </main>
+    </section>
+
+    <!-- ================= TABELA DE DADOS (GAVETA GLOBAL) ================= -->
+    <div id="data-table-drawer" class="hidden-drawer fixed bottom-0 left-0 right-0 max-h-[78vh] h-[540px] z-[2500] flex flex-col" role="dialog" aria-label="Base completa de famílias">
+        <div class="drawer-head">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="drawer-icon"><i class="fa-solid fa-table-list" aria-hidden="true"></i></div>
+                <div class="min-w-0">
+                    <h2 class="text-sm font-bold tracking-tight truncate">Base completa de famílias · Sanear Amazônia</h2>
+                    <p class="text-[11px] text-slate-300 truncate">Frente 1 (Construção de TS's) &amp; Frente 2 (SAFISP)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="relative hidden sm:block">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px]" aria-hidden="true"></i>
+                    <input id="table-search" type="search" placeholder="Filtrar nome, CPF, comunidade…" aria-label="Filtrar tabela" class="drawer-search">
+                </div>
+                <button id="btn-export-csv" class="btn btn-accent" type="button">
+                    <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+                    <span>Exportar CSV</span>
+                </button>
+                <button id="btn-close-table" class="drawer-close" type="button" title="Fechar" aria-label="Fechar tabela">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-auto bg-white">
+            <table class="data-table data-table-full">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Beneficiário</th>
+                        <th scope="col">CPF</th>
+                        <th scope="col">Comunidade</th>
+                        <th scope="col">Modelo TS's</th>
+                        <th scope="col">Obras TS's</th>
+                        <th scope="col">Água/Saúde</th>
+                        <th scope="col">Fomento</th>
+                        <th scope="col">GAPA</th>
+                        <th scope="col">Diagn.</th>
+                        <th scope="col">Proj. Prod.</th>
+                        <th scope="col" class="text-center">Mapa</th>
+                    </tr>
+                </thead>
+                <tbody id="table-families-body"></tbody>
+            </table>
+        </div>
+
+        <div class="drawer-foot">
+            <span id="table-record-count" class="tabular">Total: 142 famílias listadas</span>
+            <span class="hidden sm:inline">Clique em "Ver" para ir até o ponto georreferenciado no mapa</span>
+        </div>
+    </div>
+
+    <!-- Acesso: Leaflet, camadas de dados e app.js são carregados por auth.js somente após o login -->
+    <script src="auth.js"></script>
+</body>
+</html>
