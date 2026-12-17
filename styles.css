@@ -1025,3 +1025,17 @@ body.is-locked #data-table-drawer { visibility: hidden; }
 .decor-dashboard .decor-farmer { right: 6px; width: clamp(110px, calc((100vw - 1216px) / 2 - 6px), 240px); }
 .decor-dashboard .decor-mare { width: clamp(220px, calc((100vw - 1216px) / 2 + 160px), 420px); opacity: .4; }
 @media (max-width: 1399px) { .decor-dashboard { display: none; } }
+
+/* ---------- Rodapé: Programa Territorialidades ---------- */
+.footer-brand { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.footer-sep { width: 1px; height: 30px; background: var(--line-2); }
+.footer-program { display: flex; align-items: center; gap: 8px; }
+.footer-program-icon { width: 34px; height: auto; }
+.footer-program-text { display: flex; flex-direction: column; line-height: 1.05; }
+.footer-program-kicker { font-family: var(--font-hand); font-size: 13px; color: var(--ieb-orange-700); }
+.footer-program-name { font-family: var(--font-title); font-weight: 900; text-transform: uppercase; font-size: 13px; color: var(--ieb-blue); letter-spacing: .02em; }
+.footer-credits { color: var(--muted); }
+
+/* Tela de acesso: agricultor à esquerda, maré à direita */
+.decor-auth .decor-farmer { left: 28px; right: auto; }
+.decor-auth .decor-mare { left: auto; right: -36px; transform: scaleX(-1); }

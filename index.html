@@ -153,10 +153,6 @@
     <!-- VISÃO 1: PAINEL EXECUTIVO (TELA INICIAL)                            -->
     <!-- =================================================================== -->
     <section id="view-dashboard" aria-label="Painel executivo">
-        <div class="decor decor-dashboard" aria-hidden="true">
-            <img class="decor-mare" src="assets/ilustra_mare.svg" alt="" width="281" height="146" loading="lazy">
-            <img class="decor-farmer" src="assets/ilustra_agricultor.webp" alt="" width="560" height="550" loading="lazy">
-        </div>
         <div id="main-content" class="max-w-7xl mx-auto px-4 md:px-8 py-7 space-y-6">
 
             <!-- Cabeçalho da página -->
@@ -391,9 +387,17 @@
 
             <!-- Rodapé institucional -->
             <footer class="app-footer">
-                <div class="flex items-center gap-3">
+                <div class="footer-brand">
                     <img src="assets/logo_ieb.png" alt="IEB" class="h-7 w-auto" width="73" height="28" loading="lazy">
-                    <span>Instituto Internacional de Educação do Brasil · Gestão: Memorial Chico Mendes · Apoio: MDS</span>
+                    <span class="footer-sep" aria-hidden="true"></span>
+                    <div class="footer-program">
+                        <img src="assets/icone_territorialidades.svg" alt="" class="footer-program-icon" width="34" height="39" loading="lazy">
+                        <div class="footer-program-text">
+                            <span class="footer-program-kicker">Programa</span>
+                            <strong class="footer-program-name">Territorialidades</strong>
+                        </div>
+                    </div>
+                    <span class="footer-credits">Instituto Internacional de Educação do Brasil · Gestão: Memorial Chico Mendes · Apoio: MDS</span>
                 </div>
                 <span class="font-mono">SIRGAS/WGS 84 (EPSG:4326) · Região 1</span>
             </footer>
