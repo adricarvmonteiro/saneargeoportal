@@ -25,6 +25,9 @@
     const IEB_TS_INICIADAS_EXTRA = 10;
     const IEB_TS_INICIADAS_COMUNIDADE = "Por ti meu Deus";
 
+    // Acesso IEB: comunidades retiradas de todo o geoportal (o acesso Equipe vê todas)
+    const IEB_COMUNIDADES_OCULTAS = ["Jipuru", "Vila Paraíso"];
+
     // 1. UTILITIES & TOASTS
     // =========================================================================
 
@@ -264,7 +267,16 @@
         });
     }
 
+    // Acesso IEB: comunidades que não aparecem (somem do mapa, filtros, tabelas e contagens)
+    if (!FULL_ACCESS) {
+        const hidden = new Set(IEB_COMUNIDADES_OCULTAS);
+        for (let i = families.length - 1; i >= 0; i--) if (hidden.has(families[i].community)) families.splice(i, 1);
+        for (let i = COMMUNITIES.length - 1; i >= 0; i--) if (hidden.has(COMMUNITIES[i].name)) COMMUNITIES.splice(i, 1);
+    }
+
     COMMUNITIES.sort((a, b) => families.filter(f => f.community === b.name).length - families.filter(f => f.community === a.name).length);
+    document.querySelectorAll('.js-comm-count').forEach(el => { el.textContent = COMMUNITIES.length; });
+    if (!FULL_ACCESS) IEB_COMUNIDADES_OCULTAS.forEach(name => { const o = document.querySelector(`#filter-comunidade option[value="${name}"]`); if (o) o.remove(); });
 
     const totalFamiliesCount = families.length;
     const mappedFamiliesCount = families.filter(f => f.hasCoords).length;
@@ -878,7 +890,7 @@
             <div class="legend-body space-y-1">
                 ${themeItems}
                 <div class="border-t border-slate-200/80 my-1.5 pt-1.5 space-y-1">
-                    <div class="legend-item"><span class="legend-square bg-sky-600 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-house"></i></span><span>Comunidades (5)</span></div>
+                    <div class="legend-item"><span class="legend-square bg-sky-600 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-house"></i></span><span>Comunidades (${COMMUNITIES.length})</span></div>
                     <div class="legend-item"><span class="legend-line" style="background: none; height: 0; border-top: 1.5px dashed #38bdf8;"></span><span>Rios Principais</span></div>
                     <div class="legend-item"><span class="legend-square border-2 border-emerald-500 bg-emerald-500/20"></span><span>Resex Verde para Sempre</span></div>
                     <div class="legend-item"><span class="legend-square border-2 border-amber-500 bg-amber-400/15"></span><span>Porto de Moz</span></div>
