@@ -985,3 +985,43 @@ body.is-locked #data-table-drawer { visibility: hidden; }
 .step-text em { font-size: 13px; }
 .app-footer, .drawer-foot { font-size: 13px; }
 .front-header-title { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; font-size: 13px; line-height: 1.2; }
+
+/* ---------- Rosa dos ventos (imagem IEB) ---------- */
+.north-arrow-control {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    padding: 0 !important; margin-top: 62px !important; margin-right: 14px !important;
+    backdrop-filter: none !important; pointer-events: none;
+}
+.north-arrow-img { width: 78px !important; height: 78px !important; display: block; transition: filter .3s ease; }
+/* Fundo escuro (satélite): rosa branca com sombra suave */
+.leaflet-container[data-basemap="satellite"] .north-arrow-img,
+.leaflet-container[data-basemap="esriSatellite"] .north-arrow-img {
+    filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, .55)) drop-shadow(0 0 6px rgba(0, 0, 0, .35));
+}
+/* Fundo claro (Google Maps): rosa cinza original com halo claro */
+.leaflet-container[data-basemap="googleMaps"] .north-arrow-img {
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, .95)) drop-shadow(0 0 6px rgba(255, 255, 255, .8));
+}
+
+/* ---------- Ilustrações institucionais nos cantos (maré e agricultor) ---------- */
+.decor { position: fixed; inset: auto 0 0 0; height: 0; pointer-events: none; z-index: 0; }
+.decor img { position: fixed; bottom: 0; user-select: none; -webkit-user-drag: none; }
+.decor-mare { left: -28px; bottom: -14px !important; width: 330px; height: auto; opacity: .55; }
+.decor-farmer { right: 18px; width: 200px; height: auto; opacity: .95; }
+#view-dashboard > #main-content { position: relative; z-index: 1; }
+#view-dashboard .app-footer { background: var(--canvas); border-radius: 10px; padding: 14px 4px 6px; }
+/* Só aparece onde há margem livre ao redor do conteúdo */
+@media (max-width: 1279px) { .decor-dashboard { display: none; } }
+
+/* Tela de acesso: maré em azul sobre o azul (sutil) e agricultor à direita */
+.decor-auth { z-index: 0; }
+.decor-auth .decor-mare { width: 440px; left: -36px; bottom: -20px !important; opacity: .45; }
+.decor-auth .decor-farmer { width: 250px; right: 28px; opacity: 1; }
+.auth-wrap { z-index: 1; }
+@media (max-width: 900px) { .decor-auth .decor-farmer { width: 150px; opacity: .5; } .decor-auth .decor-mare { width: 260px; } }
+
+@media (prefers-reduced-motion: reduce) { .north-arrow-img { transition: none; } }
+/* Painel geral: ilustrações dimensionadas para caber na margem lateral livre (não cobrem cartões) */
+.decor-dashboard .decor-farmer { right: 6px; width: clamp(110px, calc((100vw - 1216px) / 2 - 6px), 240px); }
+.decor-dashboard .decor-mare { width: clamp(220px, calc((100vw - 1216px) / 2 + 160px), 420px); opacity: .4; }
+@media (max-width: 1399px) { .decor-dashboard { display: none; } }

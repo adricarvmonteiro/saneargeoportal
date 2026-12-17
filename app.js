@@ -407,6 +407,7 @@
 
     let activeBasemapKey = 'satellite';
     basemaps.satellite.addTo(map);
+    map.getContainer().dataset.basemap = activeBasemapKey;
 
     function switchBasemap(targetKey) {
         if (!basemaps[targetKey] || targetKey === activeBasemapKey) return;
@@ -414,6 +415,7 @@
         basemaps[targetKey].addTo(map);
         basemaps[targetKey].bringToBack();
         activeBasemapKey = targetKey;
+        map.getContainer().dataset.basemap = targetKey;
 
         document.querySelectorAll('.basemap-toggle-btn').forEach(btn => {
             const isTarget = btn.getAttribute('data-basemap') === targetKey;
@@ -871,15 +873,8 @@
     northArrow.onAdd = function () {
         const div = L.DomUtil.create('div', 'north-arrow-control');
         div.title = "Norte Geográfico";
-        div.innerHTML = `
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="north-arrow-img">
-                <polygon points="50,6 64,46 50,39" fill="#0f3f76" />
-                <polygon points="50,6 36,46 50,39" fill="#1659a6" />
-                <polygon points="50,94 64,54 50,61" fill="#94a3b8" />
-                <polygon points="50,94 36,54 50,61" fill="#cbd5e1" />
-                <text x="50" y="30" font-family="Inter, sans-serif" font-weight="800" font-size="19" fill="#ffffff" text-anchor="middle">N</text>
-            </svg>
-        `;
+        // Rosa dos ventos: branca sobre satélite (fundo escuro), cinza sobre Google Maps (fundo claro) — ver styles.css
+        div.innerHTML = '<img src="assets/rosa_dos_ventos.webp" class="north-arrow-img" alt="Rosa dos ventos — Norte para cima" width="240" height="240">';
         return div;
     };
     northArrow.addTo(map);
