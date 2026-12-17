@@ -166,7 +166,7 @@
 
     // ---------------------------------------------------------------------
     // Perfil das famílias (painel "Visão Geral")
-    // Sexo do titular: ESTIMADO pelo primeiro nome (o banco não tem campo de sexo).
+    // Sexo do beneficiário: ESTIMADO pelo primeiro nome (o banco não tem campo de sexo).
     // Se o banco passar a ter uma coluna SEXO (F/M), ela é usada no lugar da estimativa.
     // ---------------------------------------------------------------------
     const NOMES_MASCULINOS = new Set(['ADRIANO', 'ADRIVANO', 'AGNOR', 'ARIELSON', 'BENEDITO', 'BERLISON', 'CLAUDINEI',
@@ -409,7 +409,7 @@
         setEl('dash-step-diag', `${f2Diag} famílias`);
         setEl('dash-step-pp', `${f2PP} famílias`);
 
-        // Perfil das famílias (titulares)
+        // Perfil das famílias (beneficiários)
         {
             const tot = families.length;
             const pct = n => tot ? `${Math.round((n / tot) * 100)}%` : '';
