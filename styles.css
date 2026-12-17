@@ -1039,3 +1039,13 @@ body.is-locked #data-table-drawer { visibility: hidden; }
 /* Tela de acesso: agricultor à esquerda, maré à direita */
 .decor-auth .decor-farmer { left: 28px; right: auto; }
 .decor-auth .decor-mare { left: auto; right: -36px; transform: scaleX(-1); }
+
+/* ---------- Rodapé: elementos visuais IEB (figuras coloridas) ---------- */
+.footer-elements {
+    display: flex; justify-content: center; overflow: hidden;
+    height: 64px; margin: 10px 0 -6px; pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+.footer-elements img { height: 120px; width: auto; max-width: none; opacity: .9; }
+@media (max-width: 640px) { .footer-elements img { height: 90px; } .footer-elements { height: 48px; } }
