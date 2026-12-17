@@ -1056,3 +1056,20 @@ body.is-locked #data-table-drawer { visibility: hidden; }
     background: url("assets/elementos_visuais.webp") repeat-x center top / auto 120px;
 }
 @media (max-width: 640px) { .footer-elements { background-size: auto 90px; } }
+
+/* ---------- Painel geral: meia mandala IEB ao fundo, cortada na borda direita ---------- */
+.dash-mandala {
+    position: fixed; z-index: 0; pointer-events: none;
+    top: calc(60px + (100vh - 60px) * .02);
+    height: calc((100vh - 60px) * .96); aspect-ratio: 1 / 1;
+    right: 0; transform: translateX(50%);
+    background: url("assets/mandala_ieb.webp") center / contain no-repeat;
+    opacity: .09;
+}
+#view-dashboard > #main-content { position: relative; z-index: 1; }
+@media (max-width: 768px) { .dash-mandala { opacity: .06; } }
+.dash-mandala { opacity: .11; }
+/* Cartões levemente translúcidos para a mandala aparecer por trás, sem prejudicar a leitura */
+#view-dashboard .card, #view-dashboard .front-entry-card, #view-dashboard .partner-strip { background-color: rgba(255, 253, 246, .86); }
+#view-dashboard .kpi { background-color: rgba(251, 248, 236, .8); }
+#view-dashboard .kpi-accent-amber { background-color: rgba(254, 249, 217, .85); }
