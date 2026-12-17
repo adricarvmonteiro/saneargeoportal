@@ -8,6 +8,9 @@
     else fn();
 })(() => {
     // =========================================================================
+    // Perfil de acesso (definido por auth.js). "equipe" vê tudo; os demais (ex.: "ieb") não veem pendências de GPS.
+    const FULL_ACCESS = window.GEOPORTAL_ROLE === 'equipe';
+
     // 1. UTILITIES & TOASTS
     // =========================================================================
 
@@ -240,7 +243,7 @@
                 hasCoords,
                 lat,
                 lng,
-                coordinatesText: hasCoords ? `${lat.toFixed(6)}, ${lng.toFixed(6)}` : "Pendente GPS"
+                coordinatesText: hasCoords ? `${lat.toFixed(6)}, ${lng.toFixed(6)}` : (window.GEOPORTAL_ROLE === 'equipe' ? "Pendente GPS" : "—")
             });
         });
     }
@@ -1174,7 +1177,7 @@
 
         // Filter badge & communities mini list
         setEl('filtered-count-badge', total);
-        setEl('filtered-mapped-sub', `(${georef} no mapa • ${pendGps} sem GPS)`);
+        setEl('filtered-mapped-sub', FULL_ACCESS ? `(${georef} no mapa • ${pendGps} sem GPS)` : `(${georef} no mapa)`);
 
         const summaryContainer = document.getElementById('panel-communities-summary');
         if (summaryContainer) {
@@ -1341,7 +1344,7 @@
                     <div class="font-bold text-slate-800 truncate">${escapeHtml(f.beneficiary)}</div>
                     <div class="text-[10px] text-slate-500 truncate">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)} &bull; ${escapeHtml(f.cpf)}</div>
                 </div>
-                ${f.hasCoords ? '<span class="text-emerald-700 font-bold text-[10px] shrink-0">No Mapa</span>' : '<span class="text-amber-700 font-bold text-[10px] shrink-0">Sem GPS</span>'}
+                ${f.hasCoords ? '<span class="text-emerald-700 font-bold text-[10px] shrink-0">No Mapa</span>' : (FULL_ACCESS ? '<span class="text-amber-700 font-bold text-[10px] shrink-0">Sem GPS</span>' : '')}
             `;
             item.addEventListener('click', () => {
                 searchResults.classList.add('hidden');
@@ -1374,7 +1377,7 @@
 
     function zoomToFamily(family) {
         if (!family.hasCoords) {
-            showToast(`${family.beneficiary} está cadastrada no SIG, aguardando coleta GPS.`, 'warning', 4200);
+            showToast(FULL_ACCESS ? `${family.beneficiary} está cadastrada no SIG, aguardando coleta GPS.` : `${family.beneficiary} não possui ponto no mapa.`, FULL_ACCESS ? 'warning' : 'info', 4200);
             return;
         }
         if (currentAppView === 'overview') {
@@ -1478,7 +1481,7 @@
 
         if (tableRecordCount) {
             const withGps = list.filter(f => f.hasCoords).length;
-            tableRecordCount.textContent = `Total: ${list.length} famílias listadas (${withGps} com GPS • ${list.length - withGps} pendentes)`;
+            tableRecordCount.textContent = FULL_ACCESS ? `Total: ${list.length} famílias listadas (${withGps} com GPS • ${list.length - withGps} pendentes)` : `Total: ${list.length} famílias listadas`;
         }
 
         const fragment = document.createDocumentFragment();
@@ -1503,7 +1506,7 @@
 
             const actionBtn = f.hasCoords
                 ? `<button class="btn-table-zoom px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold text-[10px] cursor-pointer"><i class="fa-solid fa-eye mr-1"></i>Ver</button>`
-                : `<span class="text-[10px] text-slate-400">Sem GPS</span>`;
+                : (FULL_ACCESS ? `<span class="text-[10px] text-slate-400">Sem GPS</span>` : `<span class="text-[10px] text-slate-400">—</span>`);
 
             tr.innerHTML = `
                 <td class="py-2 px-3 font-bold text-slate-400">#${f.index}</td>

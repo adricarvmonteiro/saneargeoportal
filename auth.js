@@ -3,11 +3,18 @@
 // Os dados (data/*.js) e a aplicação (app.js) só são carregados depois do login.
 //
 // Para trocar usuário/senha: gere o SHA-256 de "USUARIO:senha" (usuário em MAIÚSCULAS)
-// e substitua o valor de CREDENTIAL_HASH abaixo.
+// e substitua o hash correspondente em ACCOUNTS abaixo.
+//
+// Perfis:
+//   - "ieb"    → visão institucional (sem as pendências de coleta GPS)
+//   - "equipe" → informações completas
 (function () {
     'use strict';
 
-    const CREDENTIAL_HASH = '2c0f009505c4bd2592fbc272dd9ce2ce616db8c0cb5182163f4256cf99807749';
+    const ACCOUNTS = {
+        '2c0f009505c4bd2592fbc272dd9ce2ce616db8c0cb5182163f4256cf99807749': 'ieb',    // IEB
+        '1e3ceefbe48d47842c2fdbfb1c4658fb06ccbed17ec2467173d8fbf5f3981b18': 'equipe'  // Equipe
+    };
     const SESSION_KEY = 'sanear_geoportal_auth';
     const MAX_ATTEMPTS = 5;
     const LOCK_SECONDS = 30;
@@ -83,10 +90,18 @@
     window.__sha256Fallback = sha256Fallback; // usado apenas para diagnóstico
 
     // ---------- Carregamento sequencial da aplicação ----------
+    // Na versão "arquivo único" (apresentação), os scripts locais vêm embutidos na página
+    // como <script type="text/x-deferred" data-src="...">; aqui eles viram Blob URLs.
+    function resolveSrc(src) {
+        const inline = document.querySelector(`script[type="text/x-deferred"][data-src="${src}"]`);
+        if (!inline) return src;
+        return URL.createObjectURL(new Blob([inline.textContent], { type: 'text/javascript' }));
+    }
+
     function loadScript(src) {
         return new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = src;
+            s.src = resolveSrc(src);
             s.async = false;
             s.onload = resolve;
             s.onerror = () => reject(new Error('Falha ao carregar ' + src));
@@ -95,7 +110,10 @@
     }
 
     let appLoaded = false;
-    async function unlockApp() {
+    async function unlockApp(role) {
+        // O perfil precisa estar definido ANTES de app.js ser carregado
+        window.GEOPORTAL_ROLE = role;
+        document.body.dataset.role = role;
         document.body.classList.remove('is-locked');
         const screen = document.getElementById('auth-screen');
         if (screen) {
@@ -119,7 +137,7 @@
 
         let stored = null;
         try { stored = sessionStorage.getItem(SESSION_KEY); } catch (e) { /* ignore */ }
-        if (stored === CREDENTIAL_HASH) { unlockApp(); return; }
+        if (stored && Object.prototype.hasOwnProperty.call(ACCOUNTS, stored)) { unlockApp(ACCOUNTS[stored]); return; }
 
         const form = document.getElementById('auth-form');
         const userEl = document.getElementById('auth-user');
@@ -159,10 +177,10 @@
             submitEl.classList.add('is-loading');
             const hash = await sha256(user + ':' + pass);
 
-            if (hash === CREDENTIAL_HASH) {
+            if (Object.prototype.hasOwnProperty.call(ACCOUNTS, hash)) {
                 try { sessionStorage.setItem(SESSION_KEY, hash); } catch (e) { /* ignore */ }
                 submitEl.querySelector('span').textContent = 'Acesso liberado';
-                unlockApp().catch(err => {
+                unlockApp(ACCOUNTS[hash]).catch(err => {
                     console.error(err);
                     alert('Não foi possível carregar o geoportal. Verifique a conexão com a internet e recarregue a página.');
                 });
