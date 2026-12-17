@@ -635,11 +635,12 @@
     let riversLayer = null;
     if (typeof data_rios_principais !== 'undefined') {
         riversLayer = L.geoJSON(data_rios_principais, {
-            style: { color: '#38bdf8', weight: 2.6, opacity: 0.88, lineCap: 'round', lineJoin: 'round' },
+            // Linha fina, tracejada e discreta: os mapas de fundo já trazem os rios e seus nomes
+            style: { color: '#7DD3FC', weight: 1, opacity: 0.6, dashArray: '4 5', lineCap: 'round', lineJoin: 'round' },
             onEachFeature: (feature, layer) => {
                 const name = (feature.properties && feature.properties.NORIOCOMP) || "Rio Principal";
-                layer.on('mouseover', () => layer.setStyle({ weight: 4.5, color: '#0ea5e9', opacity: 1 }));
-                layer.on('mouseout', () => layer.setStyle({ weight: 2.6, color: '#38bdf8', opacity: 0.88 }));
+                layer.on('mouseover', () => layer.setStyle({ weight: 1.8, opacity: 0.95 }));
+                layer.on('mouseout', () => layer.setStyle({ weight: 1, opacity: 0.6 }));
                 layer.bindPopup(`<div class="p-2.5 font-sans"><span class="text-[10px] uppercase font-bold text-sky-600">Hidrografia</span><h4 class="text-xs font-extrabold text-slate-800 mt-0.5">${escapeHtml(name)}</h4></div>`);
             }
         }).addTo(map);
@@ -855,7 +856,7 @@
                 ${themeItems}
                 <div class="border-t border-slate-200/80 my-1.5 pt-1.5 space-y-1">
                     <div class="legend-item"><span class="legend-square bg-sky-600 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-house"></i></span><span>Comunidades (5)</span></div>
-                    <div class="legend-item"><span class="legend-line" style="background-color: #38bdf8;"></span><span>Rios Principais</span></div>
+                    <div class="legend-item"><span class="legend-line" style="background: none; height: 0; border-top: 1.5px dashed #38bdf8;"></span><span>Rios Principais</span></div>
                     <div class="legend-item"><span class="legend-square border-2 border-emerald-500 bg-emerald-500/20"></span><span>Resex Verde para Sempre</span></div>
                     <div class="legend-item"><span class="legend-square border-2 border-amber-500 bg-amber-400/15"></span><span>Porto de Moz</span></div>
                 </div>
