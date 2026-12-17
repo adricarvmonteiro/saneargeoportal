@@ -721,9 +721,9 @@ button, [role="button"], label, select { cursor: pointer; }
 /* ---------- Perfis de acesso ---------- */
 /* Conteúdo marcado com .only-equipe só aparece para o perfil "equipe" (informações completas) */
 body:not([data-role="equipe"]) .only-equipe { display: none !important; }
-/* Sem o card "aguardando GPS", a meta global fica com 2 colunas */
+/* No acesso IEB a meta global mostra só o card "Restam p/ meta" */
 @media (min-width: 640px) {
-    body:not([data-role="equipe"]) .hero-card .sm\:grid-cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body:not([data-role="equipe"]) .hero-card .sm\:grid-cols-3 { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Tela de acesso ---------- */

@@ -11,6 +11,12 @@
     // Perfil de acesso (definido por auth.js). "equipe" vê tudo; os demais (ex.: "ieb") não veem pendências de GPS.
     const FULL_ACCESS = window.GEOPORTAL_ROLE === 'equipe';
 
+    // Valores exibidos no quadro "Andamento por comunidade" para o acesso IEB
+    const IEB_COMMUNITY_OVERRIDES = {
+        "Por ti meu Deus": { obras: 10, pp: 49, gapa: 49 },
+        "Nossa Senhora do Perpétuo Socorro do Rio Arimum": { gapa: 16, pp: 16 }
+    };
+
     // 1. UTILITIES & TOASTS
     // =========================================================================
 
@@ -254,7 +260,7 @@
     const mappedFamiliesCount = families.filter(f => f.hasCoords).length;
     const pendingGpsCount = totalFamiliesCount - mappedFamiliesCount;
 
-    setEl('header-total-badge', `${totalFamiliesCount} famílias (${mappedFamiliesCount} GPS)`);
+    setEl('header-total-badge', FULL_ACCESS ? `${totalFamiliesCount} famílias (${mappedFamiliesCount} GPS)` : `${totalFamiliesCount} famílias`);
     setEl('total-count-label', totalFamiliesCount);
 
     // =========================================================================
@@ -317,10 +323,18 @@
             COMMUNITIES.forEach(c => {
                 const list = families.filter(f => f.community === c.name);
                 const cAgua = list.filter(f => f.capAgua === 'Realizada').length;
-                const cGapa = list.filter(f => f.capGapa === 'Realizada').length;
+                let cGapa = list.filter(f => f.capGapa === 'Realizada').length;
                 const cDiag = list.filter(f => f.diagSafisp === 'Realizado').length;
-                const cPP = list.filter(f => f.projetoProdStatus === 'realizado').length;
-                const cObras = list.filter(f => f.statusConstrucao !== 'Não iniciada').length;
+                let cPP = list.filter(f => f.projetoProdStatus === 'realizado').length;
+                let cObras = list.filter(f => f.statusConstrucao !== 'Não iniciada').length;
+
+                // Acesso IEB: valores informados pela coordenação para o quadro "Andamento por comunidade"
+                const ovr = !FULL_ACCESS && IEB_COMMUNITY_OVERRIDES[c.name];
+                if (ovr) {
+                    if (ovr.gapa != null) cGapa = ovr.gapa;
+                    if (ovr.pp != null) cPP = ovr.pp;
+                    if (ovr.obras != null) cObras = ovr.obras;
+                }
 
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-emerald-50/50 cursor-pointer transition-colors";
@@ -1344,7 +1358,7 @@
                     <div class="font-bold text-slate-800 truncate">${escapeHtml(f.beneficiary)}</div>
                     <div class="text-[10px] text-slate-500 truncate">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)} &bull; ${escapeHtml(f.cpf)}</div>
                 </div>
-                ${f.hasCoords ? '<span class="text-emerald-700 font-bold text-[10px] shrink-0">No Mapa</span>' : (FULL_ACCESS ? '<span class="text-amber-700 font-bold text-[10px] shrink-0">Sem GPS</span>' : '')}
+                ${!FULL_ACCESS ? '' : f.hasCoords ? '<span class="text-emerald-700 font-bold text-[10px] shrink-0">No Mapa</span>' : (FULL_ACCESS ? '<span class="text-amber-700 font-bold text-[10px] shrink-0">Sem GPS</span>' : '')}
             `;
             item.addEventListener('click', () => {
                 searchResults.classList.add('hidden');
