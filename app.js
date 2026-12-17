@@ -17,6 +17,9 @@
         "Nossa Senhora do Perpétuo Socorro do Rio Arimum": { gapa: 16, pp: 16 }
     };
 
+    // Acesso IEB: TS concluídas a acrescentar no quadro "Construção de TS's" (Sanear) quando não há filtro
+    const IEB_TS_CONCLUIDAS_EXTRA = 1;
+
     // 1. UTILITIES & TOASTS
     // =========================================================================
 
@@ -1133,9 +1136,13 @@
         setEl('stat-mod-24', list.filter(f => f.modeloCodigo === '24').length);
         setEl('stat-mod-26', list.filter(f => f.modeloCodigo === '26').length);
 
-        const tsNao = list.filter(f => f.statusConstrucao === 'Não iniciada').length;
+        let tsNao = list.filter(f => f.statusConstrucao === 'Não iniciada').length;
         const tsAnd = list.filter(f => f.statusConstrucao === 'Em andamento').length;
-        const tsConc = list.filter(f => f.statusConstrucao === 'Concluída').length;
+        let tsConc = list.filter(f => f.statusConstrucao === 'Concluída').length;
+        if (!FULL_ACCESS && !isFiltered) {
+            const extra = Math.min(IEB_TS_CONCLUIDAS_EXTRA, tsNao);
+            tsConc += extra; tsNao -= extra;
+        }
         setEl('stat-ts-naoiniciada', tsNao);
         setEl('stat-ts-emandamento', tsAnd);
         setEl('stat-ts-concluida', tsConc);
