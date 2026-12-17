@@ -1127,6 +1127,11 @@
         const georef = list.filter(f => f.hasCoords).length;
         const pendGps = total - georef;
 
+        // Base dos percentuais (famílias no sistema, não a meta de 344)
+        const isFiltered = total !== totalFamiliesCount;
+        document.querySelectorAll('.pct-base').forEach(el => { el.textContent = `${total} famílias`; });
+        document.querySelectorAll('.pct-filter').forEach(el => { el.textContent = isFiltered ? ' (com o filtro aplicado)' : ''; });
+
         // Frente 1: Sanear (TS's)
         setEl('sig-pct-badge', `${total} famílias`);
         setEl('stat-sig-cadastrada', georef);

@@ -414,6 +414,14 @@ button, [role="button"], label, select { cursor: pointer; }
 .section-label i { color: var(--ieb-blue); }
 .hint { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--subtle); margin: 0; }
 .hint i { color: var(--ieb-blue); font-size: 11px; }
+.pct-note {
+    display: flex; align-items: flex-start; gap: 8px; margin: 0;
+    padding: 9px 11px; border-radius: 10px;
+    background: var(--safisp-50); border: 1px solid #BFDBFE;
+    font-size: 12px; line-height: 1.45; color: var(--ink-2);
+}
+.pct-note i { color: var(--ieb-blue); font-size: 12px; margin-top: 2px; flex-shrink: 0; }
+.pct-note strong { color: var(--ieb-navy); font-weight: 700; }
 
 /* Botões de indicador (filtro rápido) */
 .stat-btn {
