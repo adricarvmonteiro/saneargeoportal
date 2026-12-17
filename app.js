@@ -417,7 +417,10 @@
             const homens = families.filter(f => f.sexo === 'M').length;
             const adultos = families.filter(f => f.faixaEtaria === 'Adulto').length;
             const idosos = families.filter(f => f.faixaEtaria === 'Idoso').length;
+            // Pessoas alcançadas: soma de PESSOAS_NA_FAMILIA (beneficiário + demais membros da família)
+            const pessoas = families.reduce((s, f) => s + (Number.isFinite(f.pessoasNa) ? f.pessoasNa : 0), 0);
             setEl('dash-demo-total', tot);
+            setEl('dash-demo-pessoas', pessoas);
             setEl('dash-demo-mulheres', mulheres); setEl('dash-demo-mulheres-pct', pct(mulheres));
             setEl('dash-demo-homens', homens); setEl('dash-demo-homens-pct', pct(homens));
             setEl('dash-demo-adultos', adultos); setEl('dash-demo-adultos-pct', pct(adultos));
