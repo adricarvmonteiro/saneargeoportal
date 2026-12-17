@@ -179,9 +179,10 @@
             const lat = hasCoords ? Number(coords[1]) : null;
 
             const beneficiary = cleanText(props.BENEFICIARIO || props.BENEFICIAR || `Família ${i + 1}`);
-            const cpf = cleanText(props.CPF) || "Não informado";
-            const nascimento = cleanText(props.NASCIMENTO) || "Não informado";
-            const telefone = cleanText(props.TELEFONE) || "";
+            // Acesso IEB: dados pessoais sensíveis (CPF, NIS, telefone, nascimento) não são carregados
+            const cpf = FULL_ACCESS ? (cleanText(props.CPF) || "Não informado") : "";
+            const nascimento = FULL_ACCESS ? (cleanText(props.NASCIMENTO) || "Não informado") : "";
+            const telefone = FULL_ACCESS ? (cleanText(props.TELEFONE) || "") : "";
             const cadastro = cleanText(props.CADASTRO) || "Não informado";
             const community = normalizeCommunityName(props.COMUNIDADE);
             const modelo = cleanText(props.MODELO_INDICADO || props.MODELO_IND) || "24 - Sist. Multiuso Autônomo com SAFISP";
@@ -290,6 +291,10 @@
 
     COMMUNITIES.sort((a, b) => families.filter(f => f.community === b.name).length - families.filter(f => f.community === a.name).length);
     document.querySelectorAll('.js-comm-count').forEach(el => { el.textContent = COMMUNITIES.length; });
+    if (!FULL_ACCESS) {
+        const si = document.getElementById('search-input'); if (si) si.placeholder = 'Nome ou comunidade…';
+        const ts = document.getElementById('table-search'); if (ts) ts.placeholder = 'Filtrar nome, comunidade…';
+    }
     if (!FULL_ACCESS) IEB_COMUNIDADES_OCULTAS.forEach(name => { const o = document.querySelector(`#filter-comunidade option[value="${name}"]`); if (o) o.remove(); });
 
     const totalFamiliesCount = families.length;
@@ -566,10 +571,12 @@
 
                 <div class="p-3.5 space-y-2.5">
                     <div class="space-y-1 text-[11px]">
+                        ${FULL_ACCESS ? `
                         <div class="flex justify-between py-0.5 border-b border-slate-100">
                             <span class="text-slate-500">CPF:</span>
                             <span class="font-mono font-bold text-slate-700">${escapeHtml(family.cpf)}</span>
                         </div>
+                        ` : ''}
                         <div class="flex justify-between gap-2 py-0.5 border-b border-slate-100">
                             <span class="text-slate-500 shrink-0">Modelo TS's:</span>
                             <span class="font-semibold text-right ${family.modeloCodigo === '26' ? 'text-cyan-700' : 'text-slate-700'}">${escapeHtml(family.modelo)}</span>
@@ -1411,7 +1418,7 @@
             item.innerHTML = `
                 <div class="min-w-0">
                     <div class="font-bold text-slate-800 truncate">${escapeHtml(f.beneficiary)}</div>
-                    <div class="text-[10px] text-slate-500 truncate">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)} &bull; ${escapeHtml(f.cpf)}</div>
+                    <div class="text-[10px] text-slate-500 truncate">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)}${FULL_ACCESS ? ` &bull; ${escapeHtml(f.cpf)}` : ''}</div>
                 </div>
                 ${!FULL_ACCESS ? '' : f.hasCoords ? '<span class="text-emerald-700 font-bold text-[10px] shrink-0">No Mapa</span>' : (FULL_ACCESS ? '<span class="text-amber-700 font-bold text-[10px] shrink-0">Sem GPS</span>' : '')}
             `;
@@ -1580,7 +1587,7 @@
             tr.innerHTML = `
                 <td class="py-2 px-3 font-bold text-slate-400">#${f.index}</td>
                 <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(f.beneficiary)}</td>
-                <td class="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(f.cpf)}</td>
+                ${FULL_ACCESS ? `<td class="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(f.cpf)}</td>` : ''}
                 <td class="py-2 px-3 text-slate-700">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)}</td>
                 <td class="py-2 px-3 whitespace-nowrap">${modB}</td>
                 <td class="py-2 px-3 whitespace-nowrap">${tsB}</td>
@@ -1623,12 +1630,12 @@
     if (btnExportCSV) {
         btnExportCSV.addEventListener('click', () => {
             const exportList = lastRenderedTableList.length > 0 ? lastRenderedTableList : families;
-            let csv = "\uFEFFID;Beneficiário;CPF;Comunidade;Data Cadastro SIG;Modelo TS's;Construção TS's;Cap. Água e Saúde Ambiental;Fomento SAFISP;Cap. GAPA;Diagnóstico SAFISP (1ª Visita);Projeto Produtivo (2ª Visita);Atividade Produtiva;Latitude;Longitude\n";
+            let csv = "\uFEFFID;Beneficiário;" + (FULL_ACCESS ? "CPF;" : "") + "Comunidade;Data Cadastro SIG;Modelo TS's;Construção TS's;Cap. Água e Saúde Ambiental;Fomento SAFISP;Cap. GAPA;Diagnóstico SAFISP (1ª Visita);Projeto Produtivo (2ª Visita);Atividade Produtiva;Latitude;Longitude\n";
             exportList.forEach(f => {
                 csv += [
                     f.index,
                     `"${f.beneficiary.replace(/"/g, '""')}"`,
-                    `"${f.cpf}"`,
+                    ...(FULL_ACCESS ? [`"${f.cpf}"`] : []),
                     `"${f.community.replace(/"/g, '""')}"`,
                     `"${f.cadastroDate}"`,
                     `"${f.modelo.replace(/"/g, '""')}"`,
