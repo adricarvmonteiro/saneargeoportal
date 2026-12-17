@@ -160,6 +160,9 @@
     // Extract families
     const families = [];
     const sourceDataset = (typeof data_pontos_familias_sig_atualizadas !== 'undefined') ? data_pontos_familias_sig_atualizadas : null;
+    // CPF só aparece no acesso Equipe e quando os dados carregados o trazem (a versão publicada online não traz)
+    const SHOW_CPF = FULL_ACCESS && !!(sourceDataset && sourceDataset.features && sourceDataset.features.some(ft => ft.properties && ft.properties.CPF));
+    document.body.dataset.cpf = SHOW_CPF ? '1' : '0';
 
     const parseCapStatus = (raw) => {
         const v = cleanText(raw);
@@ -180,7 +183,7 @@
 
             const beneficiary = cleanText(props.BENEFICIARIO || props.BENEFICIAR || `Família ${i + 1}`);
             // Acesso IEB: dados pessoais sensíveis (CPF, NIS, telefone, nascimento) não são carregados
-            const cpf = FULL_ACCESS ? (cleanText(props.CPF) || "Não informado") : "";
+            const cpf = SHOW_CPF ? (cleanText(props.CPF) || "Não informado") : "";
             const nascimento = FULL_ACCESS ? (cleanText(props.NASCIMENTO) || "Não informado") : "";
             const telefone = FULL_ACCESS ? (cleanText(props.TELEFONE) || "") : "";
             const cadastro = cleanText(props.CADASTRO) || "Não informado";
@@ -291,7 +294,7 @@
 
     COMMUNITIES.sort((a, b) => families.filter(f => f.community === b.name).length - families.filter(f => f.community === a.name).length);
     document.querySelectorAll('.js-comm-count').forEach(el => { el.textContent = COMMUNITIES.length; });
-    if (!FULL_ACCESS) {
+    if (!SHOW_CPF) {
         const si = document.getElementById('search-input'); if (si) si.placeholder = 'Nome ou comunidade…';
         const ts = document.getElementById('table-search'); if (ts) ts.placeholder = 'Filtrar nome, comunidade…';
     }
@@ -571,7 +574,7 @@
 
                 <div class="p-3.5 space-y-2.5">
                     <div class="space-y-1 text-[11px]">
-                        ${FULL_ACCESS ? `
+                        ${SHOW_CPF ? `
                         <div class="flex justify-between py-0.5 border-b border-slate-100">
                             <span class="text-slate-500">CPF:</span>
                             <span class="font-mono font-bold text-slate-700">${escapeHtml(family.cpf)}</span>
@@ -1418,7 +1421,7 @@
             item.innerHTML = `
                 <div class="min-w-0">
                     <div class="font-bold text-slate-800 truncate">${escapeHtml(f.beneficiary)}</div>
-                    <div class="text-[10px] text-slate-500 truncate">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)}${FULL_ACCESS ? ` &bull; ${escapeHtml(f.cpf)}` : ''}</div>
+                    <div class="text-[10px] text-slate-500 truncate">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)}${SHOW_CPF ? ` &bull; ${escapeHtml(f.cpf)}` : ''}</div>
                 </div>
                 ${!FULL_ACCESS ? '' : f.hasCoords ? '<span class="text-emerald-700 font-bold text-[10px] shrink-0">No Mapa</span>' : (FULL_ACCESS ? '<span class="text-amber-700 font-bold text-[10px] shrink-0">Sem GPS</span>' : '')}
             `;
@@ -1587,7 +1590,7 @@
             tr.innerHTML = `
                 <td class="py-2 px-3 font-bold text-slate-400">#${f.index}</td>
                 <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(f.beneficiary)}</td>
-                ${FULL_ACCESS ? `<td class="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(f.cpf)}</td>` : ''}
+                ${SHOW_CPF ? `<td class="py-2 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(f.cpf)}</td>` : ''}
                 <td class="py-2 px-3 text-slate-700">${escapeHtml(COMMUNITY_SHORT[f.community] || f.community)}</td>
                 <td class="py-2 px-3 whitespace-nowrap">${modB}</td>
                 <td class="py-2 px-3 whitespace-nowrap">${tsB}</td>
@@ -1630,12 +1633,12 @@
     if (btnExportCSV) {
         btnExportCSV.addEventListener('click', () => {
             const exportList = lastRenderedTableList.length > 0 ? lastRenderedTableList : families;
-            let csv = "\uFEFFID;Beneficiário;" + (FULL_ACCESS ? "CPF;" : "") + "Comunidade;Data Cadastro SIG;Modelo TS's;Construção TS's;Cap. Água e Saúde Ambiental;Fomento SAFISP;Cap. GAPA;Diagnóstico SAFISP (1ª Visita);Projeto Produtivo (2ª Visita);Atividade Produtiva;Latitude;Longitude\n";
+            let csv = "\uFEFFID;Beneficiário;" + (SHOW_CPF ? "CPF;" : "") + "Comunidade;Data Cadastro SIG;Modelo TS's;Construção TS's;Cap. Água e Saúde Ambiental;Fomento SAFISP;Cap. GAPA;Diagnóstico SAFISP (1ª Visita);Projeto Produtivo (2ª Visita);Atividade Produtiva;Latitude;Longitude\n";
             exportList.forEach(f => {
                 csv += [
                     f.index,
                     `"${f.beneficiary.replace(/"/g, '""')}"`,
-                    ...(FULL_ACCESS ? [`"${f.cpf}"`] : []),
+                    ...(SHOW_CPF ? [`"${f.cpf}"`] : []),
                     `"${f.community.replace(/"/g, '""')}"`,
                     `"${f.cadastroDate}"`,
                     `"${f.modelo.replace(/"/g, '""')}"`,

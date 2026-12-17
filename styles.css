@@ -1073,3 +1073,6 @@ body.is-locked #data-table-drawer { visibility: hidden; }
 #view-dashboard .card, #view-dashboard .front-entry-card, #view-dashboard .partner-strip { background-color: rgba(255, 253, 246, .86); }
 #view-dashboard .kpi { background-color: rgba(251, 248, 236, .8); }
 #view-dashboard .kpi-accent-amber { background-color: rgba(254, 249, 217, .85); }
+
+/* CPF: só no acesso Equipe e quando os dados carregados trazem CPF (definido em app.js) */
+body:not([data-cpf="1"]) .only-cpf { display: none !important; }
