@@ -23,6 +23,7 @@
     const IEB_TS_CONCLUIDAS_BENEF = ["ELENILTON DUARTE GOMES"];
     //  - Obras iniciadas a mais (Por ti meu Deus), somadas aos totais quando não há filtro
     const IEB_TS_INICIADAS_EXTRA = 10;
+    const IEB_TS_INICIADAS_COMUNIDADE = "Por ti meu Deus";
 
     // 1. UTILITIES & TOASTS
     // =========================================================================
@@ -1156,9 +1157,15 @@
         let tsNao = list.filter(f => f.statusConstrucao === 'Não iniciada').length;
         let tsAnd = list.filter(f => f.statusConstrucao === 'Em andamento').length;
         let tsConc = list.filter(f => f.statusConstrucao === 'Concluída').length;
-        if (!FULL_ACCESS && !isFiltered) {
-            const extraAnd = Math.min(IEB_TS_INICIADAS_EXTRA, tsNao);
-            tsAnd += extraAnd; tsNao -= extraAnd;
+        // Acesso IEB: as obras a mais pertencem à comunidade Por ti meu Deus; entram quando ela está inteira na seleção
+        // (sem filtro ou com o filtro dessa comunidade)
+        if (!FULL_ACCESS) {
+            const inList = new Set(list);
+            const extraComm = families.filter(f => f.community === IEB_TS_INICIADAS_COMUNIDADE);
+            if (extraComm.length && extraComm.every(f => inList.has(f))) {
+                const extraAnd = Math.min(IEB_TS_INICIADAS_EXTRA, tsNao);
+                tsAnd += extraAnd; tsNao -= extraAnd;
+            }
         }
         setEl('stat-ts-naoiniciada', tsNao);
         setEl('stat-ts-emandamento', tsAnd);
