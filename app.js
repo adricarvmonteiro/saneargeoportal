@@ -17,9 +17,12 @@
         "Nossa Senhora do Perpétuo Socorro do Rio Arimum": { gapa: 16, pp: 16 }
     };
 
-    // Acesso IEB: TS a acrescentar no quadro "Construção de TS's" (Sanear) e no painel geral, quando não há filtro
+    // Acesso IEB: obras de TS informadas pela equipe e ainda não lançadas no banco de dados.
+    // O acesso Equipe mostra só o que está no banco.
+    //  - Obras concluídas (por beneficiário; a família já conta entre as obras da comunidade)
+    const IEB_TS_CONCLUIDAS_BENEF = ["ELENILTON DUARTE GOMES"];
+    //  - Obras iniciadas a mais (Por ti meu Deus), somadas aos totais quando não há filtro
     const IEB_TS_INICIADAS_EXTRA = 10;
-    const IEB_TS_CONCLUIDAS_EXTRA = 1;
 
     // 1. UTILITIES & TOASTS
     // =========================================================================
@@ -204,6 +207,8 @@
                 statusConstrucao = "Em andamento";
             }
 
+            if (!FULL_ACCESS && IEB_TS_CONCLUIDAS_BENEF.includes(beneficiary.toUpperCase())) statusConstrucao = "Concluída";
+
             // Diagnóstico Familiar SAFISP (Etapa 4 — 1ª Visita Individual)
             const rawDiagSafisp = cleanText(props.DIAGNOSTICO_SAFISP ?? props["DISGNOSTICO SAFISP"]);
             const diagSafisp = rawDiagSafisp.toLowerCase() === "sim" ? "Realizado" : "Aguardando";
@@ -295,12 +300,11 @@
         } else {
             // Acesso IEB: mesmos números do quadro "Construção de TS's"
             const obrasEl = document.getElementById('dash-f1-obras');
-            const iniciadas = families.filter(f => f.statusConstrucao === 'Em andamento').length + IEB_TS_INICIADAS_EXTRA;
-            const concluidas = families.filter(f => f.statusConstrucao === 'Concluída').length + IEB_TS_CONCLUIDAS_EXTRA;
+            const concluidas = families.filter(f => f.statusConstrucao === 'Concluída').length;
             if (obrasEl) {
-                obrasEl.textContent = iniciadas;
+                obrasEl.textContent = f1Obras + IEB_TS_INICIADAS_EXTRA;
                 const meta = obrasEl.nextElementSibling;
-                if (meta && concluidas > 0) meta.textContent = `iniciadas · ${concluidas} concluída${concluidas > 1 ? 's' : ''}`;
+                if (meta && concluidas > 0) meta.textContent = `obras · ${concluidas} concluída${concluidas > 1 ? 's' : ''}`;
             }
         }
         setEl('dash-f1-agua', f1Agua);
@@ -1153,8 +1157,6 @@
         let tsAnd = list.filter(f => f.statusConstrucao === 'Em andamento').length;
         let tsConc = list.filter(f => f.statusConstrucao === 'Concluída').length;
         if (!FULL_ACCESS && !isFiltered) {
-            const extra = Math.min(IEB_TS_CONCLUIDAS_EXTRA, tsNao);
-            tsConc += extra; tsNao -= extra;
             const extraAnd = Math.min(IEB_TS_INICIADAS_EXTRA, tsNao);
             tsAnd += extraAnd; tsNao -= extraAnd;
         }
