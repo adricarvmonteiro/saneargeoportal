@@ -17,7 +17,8 @@
         "Nossa Senhora do Perpétuo Socorro do Rio Arimum": { gapa: 16, pp: 16 }
     };
 
-    // Acesso IEB: TS concluídas a acrescentar no quadro "Construção de TS's" (Sanear) quando não há filtro
+    // Acesso IEB: TS a acrescentar no quadro "Construção de TS's" (Sanear) e no painel geral, quando não há filtro
+    const IEB_TS_INICIADAS_EXTRA = 10;
     const IEB_TS_CONCLUIDAS_EXTRA = 1;
 
     // 1. UTILITIES & TOASTS
@@ -289,7 +290,19 @@
 
         setEl('dash-f1-total', totalFamiliesCount);
         setEl('dash-f1-gps', `(${mappedFamiliesCount} GPS)`);
-        setEl('dash-f1-obras', f1Obras);
+        if (FULL_ACCESS) {
+            setEl('dash-f1-obras', f1Obras);
+        } else {
+            // Acesso IEB: mesmos números do quadro "Construção de TS's"
+            const obrasEl = document.getElementById('dash-f1-obras');
+            const iniciadas = families.filter(f => f.statusConstrucao === 'Em andamento').length + IEB_TS_INICIADAS_EXTRA;
+            const concluidas = families.filter(f => f.statusConstrucao === 'Concluída').length + IEB_TS_CONCLUIDAS_EXTRA;
+            if (obrasEl) {
+                obrasEl.textContent = iniciadas;
+                const meta = obrasEl.nextElementSibling;
+                if (meta && concluidas > 0) meta.textContent = `iniciadas · ${concluidas} concluída${concluidas > 1 ? 's' : ''}`;
+            }
+        }
         setEl('dash-f1-agua', f1Agua);
         setEl('dash-f1-agua-pct', `${f1AguaPct}%`);
         setEl('dash-f1-mod24', f1Mod24);
@@ -1137,11 +1150,13 @@
         setEl('stat-mod-26', list.filter(f => f.modeloCodigo === '26').length);
 
         let tsNao = list.filter(f => f.statusConstrucao === 'Não iniciada').length;
-        const tsAnd = list.filter(f => f.statusConstrucao === 'Em andamento').length;
+        let tsAnd = list.filter(f => f.statusConstrucao === 'Em andamento').length;
         let tsConc = list.filter(f => f.statusConstrucao === 'Concluída').length;
         if (!FULL_ACCESS && !isFiltered) {
             const extra = Math.min(IEB_TS_CONCLUIDAS_EXTRA, tsNao);
             tsConc += extra; tsNao -= extra;
+            const extraAnd = Math.min(IEB_TS_INICIADAS_EXTRA, tsNao);
+            tsAnd += extraAnd; tsNao -= extraAnd;
         }
         setEl('stat-ts-naoiniciada', tsNao);
         setEl('stat-ts-emandamento', tsAnd);
