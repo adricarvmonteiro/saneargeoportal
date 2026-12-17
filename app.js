@@ -873,8 +873,8 @@
         div.title = "Norte Geográfico";
         div.innerHTML = `
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="north-arrow-img">
-                <polygon points="50,6 64,46 50,39" fill="#0B2A4A" />
-                <polygon points="50,6 36,46 50,39" fill="#1B5AA6" />
+                <polygon points="50,6 64,46 50,39" fill="#0f3f76" />
+                <polygon points="50,6 36,46 50,39" fill="#1659a6" />
                 <polygon points="50,94 64,54 50,61" fill="#94a3b8" />
                 <polygon points="50,94 36,54 50,61" fill="#cbd5e1" />
                 <text x="50" y="30" font-family="Inter, sans-serif" font-weight="800" font-size="19" fill="#ffffff" text-anchor="middle">N</text>
@@ -1658,7 +1658,7 @@
                 measurePoints = [];
                 measureMarkers = [];
                 measureMarkerLayer.addTo(map);
-                measureLineLayer = L.polyline([], { color: '#8DC63F', weight: 3.5, dashArray: '6, 8', interactive: false }).addTo(map);
+                measureLineLayer = L.polyline([], { color: '#fad400', weight: 3.5, dashArray: '6, 8', interactive: false }).addTo(map);
                 updateMeasureDisplay();
                 showToast('Régua ativa: clique no mapa para marcar os pontos. Esc encerra.', 'info', 3200);
             } else {
@@ -1682,7 +1682,7 @@
         if (!isMeasuring) return;
         measurePoints.push(e.latlng);
         if (measureLineLayer) measureLineLayer.setLatLngs(measurePoints);
-        const pt = L.circleMarker(e.latlng, { radius: 5, fillColor: '#8DC63F', color: '#0B2A4A', weight: 2, fillOpacity: 1, interactive: false });
+        const pt = L.circleMarker(e.latlng, { radius: 5, fillColor: '#fad400', color: '#1659a6', weight: 2, fillOpacity: 1, interactive: false });
         measureMarkerLayer.addLayer(pt);
         measureMarkers.push(pt);
         updateMeasureDisplay();
