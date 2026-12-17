@@ -11,7 +11,8 @@
     // Perfil de acesso (definido por auth.js). "equipe" vê tudo; os demais (ex.: "ieb") não veem pendências de GPS.
     const FULL_ACCESS = window.GEOPORTAL_ROLE === 'equipe';
 
-    // Valores exibidos no quadro "Andamento por comunidade" para o acesso IEB
+    // Acesso IEB: valores informados pela coordenação por comunidade (gapa e pp são aplicados nas famílias;
+    // obras entra só no quadro "Andamento por comunidade")
     const IEB_COMMUNITY_OVERRIDES = {
         "Por ti meu Deus": { obras: 10, pp: 49, gapa: 49 },
         "Nossa Senhora do Perpétuo Socorro do Rio Arimum": { gapa: 16, pp: 16 }
@@ -272,6 +273,19 @@
         const hidden = new Set(IEB_COMUNIDADES_OCULTAS);
         for (let i = families.length - 1; i >= 0; i--) if (hidden.has(families[i].community)) families.splice(i, 1);
         for (let i = COMMUNITIES.length - 1; i >= 0; i--) if (hidden.has(COMMUNITIES[i].name)) COMMUNITIES.splice(i, 1);
+
+        // GAPA e Projeto Produtivo informados pela coordenação: marcados nas famílias da comunidade,
+        // para valer no painel geral, no mapa SAFISP, nos filtros e na tabela
+        Object.entries(IEB_COMMUNITY_OVERRIDES).forEach(([comm, ovr]) => {
+            const list = families.filter(f => f.community === comm);
+            const markUntil = (target, isDone, setDone) => {
+                if (target == null) return;
+                let done = list.filter(isDone).length;
+                for (const f of list) { if (done >= target) break; if (!isDone(f)) { setDone(f); done++; } }
+            };
+            markUntil(ovr.gapa, f => f.capGapa === 'Realizada', f => { f.capGapa = 'Realizada'; f.capGapaLabel = 'Sim'; });
+            markUntil(ovr.pp, f => f.projetoProdStatus === 'realizado', f => { f.projetoProdStatus = 'realizado'; f.projetoProdLabel = 'Sim'; });
+        });
     }
 
     COMMUNITIES.sort((a, b) => families.filter(f => f.community === b.name).length - families.filter(f => f.community === a.name).length);
@@ -356,16 +370,14 @@
             COMMUNITIES.forEach(c => {
                 const list = families.filter(f => f.community === c.name);
                 const cAgua = list.filter(f => f.capAgua === 'Realizada').length;
-                let cGapa = list.filter(f => f.capGapa === 'Realizada').length;
+                const cGapa = list.filter(f => f.capGapa === 'Realizada').length;
                 const cDiag = list.filter(f => f.diagSafisp === 'Realizado').length;
-                let cPP = list.filter(f => f.projetoProdStatus === 'realizado').length;
+                const cPP = list.filter(f => f.projetoProdStatus === 'realizado').length;
                 let cObras = list.filter(f => f.statusConstrucao !== 'Não iniciada').length;
 
                 // Acesso IEB: valores informados pela coordenação para o quadro "Andamento por comunidade"
                 const ovr = !FULL_ACCESS && IEB_COMMUNITY_OVERRIDES[c.name];
                 if (ovr) {
-                    if (ovr.gapa != null) cGapa = ovr.gapa;
-                    if (ovr.pp != null) cPP = ovr.pp;
                     if (ovr.obras != null) cObras = ovr.obras;
                 }
 
