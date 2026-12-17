@@ -164,6 +164,39 @@
     const SHOW_CPF = FULL_ACCESS && !!(sourceDataset && sourceDataset.features && sourceDataset.features.some(ft => ft.properties && ft.properties.CPF));
     document.body.dataset.cpf = SHOW_CPF ? '1' : '0';
 
+    // ---------------------------------------------------------------------
+    // Perfil das famílias (painel "Visão Geral")
+    // Sexo do titular: ESTIMADO pelo primeiro nome (o banco não tem campo de sexo).
+    // Se o banco passar a ter uma coluna SEXO (F/M), ela é usada no lugar da estimativa.
+    // ---------------------------------------------------------------------
+    const NOMES_MASCULINOS = new Set(['ADRIANO', 'ADRIVANO', 'AGNOR', 'ARIELSON', 'BENEDITO', 'BERLISON', 'CLAUDINEI',
+        'CLEIDSON', 'EDILENO', 'ELENILTON', 'ELILSON', 'EMANOEL', 'ESMAEL', 'GEANDERSON', 'HONORIO', 'JANILSON', 'JOAO',
+        'JOSINALDO', 'JOSE', 'LEANDRO', 'LUIZ', 'LUZENILDO', 'MAGINO', 'MANOEL', 'MAXCIEL', 'MOISES', 'MOZARTE', 'OSVALDO',
+        'RAIMUNDO', 'REGIVALDO', 'SEBASTIAO', 'SIMAS', 'THIAGO', 'WALMIR', 'WENDREL', 'WAGNO', 'ANTONIO', 'FRANCISCO',
+        'PEDRO', 'PAULO', 'CARLOS', 'MARCOS', 'JORGE', 'MIGUEL', 'LUCAS', 'RAFAEL', 'GABRIEL', 'DANIEL', 'EDSON', 'NILSON']);
+    const NOMES_FEMININOS = new Set(['ADAILDES', 'DALIVANI', 'LUZENIR', 'SALIMAR', 'WARLECI', 'KELY', 'SUELY', 'ROSELI',
+        'JAMILY', 'DIENIFER', 'ANDRIELI', 'GEICELINI', 'NAELE', 'RUTE', 'ESTER', 'RAQUEL', 'ISABEL', 'BEATRIZ', 'IRIS']);
+    const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    function estimarSexo(nome, sexoInformado) {
+        const inf = semAcento(cleanText(sexoInformado || ''));
+        if (inf.startsWith('F')) return { sexo: 'F', estimado: false };
+        if (inf.startsWith('M')) return { sexo: 'M', estimado: false };
+        const primeiro = semAcento(cleanText(nome).split(/\s+/)[0] || '');
+        if (NOMES_MASCULINOS.has(primeiro)) return { sexo: 'M', estimado: true };
+        if (NOMES_FEMININOS.has(primeiro)) return { sexo: 'F', estimado: true };
+        // Regra geral do português: terminação em A/E/I/Y tende a feminino; demais, masculino
+        return { sexo: /[AEIY]$/.test(primeiro) ? 'F' : 'M', estimado: true };
+    }
+    function faixaEtaria(props) {
+        if (props.FAIXA_ETARIA) return props.FAIXA_ETARIA;
+        const m = String(props.NASCIMENTO || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (!m) return 'Não informado';
+        const hoje = new Date(), d = +m[1], mes = +m[2], a = +m[3];
+        let idade = hoje.getFullYear() - a;
+        if (hoje.getMonth() + 1 < mes || (hoje.getMonth() + 1 === mes && hoje.getDate() < d)) idade--;
+        return idade >= 60 ? 'Idoso' : idade >= 18 ? 'Adulto' : 'Jovem';
+    }
+
     const parseCapStatus = (raw) => {
         const v = cleanText(raw);
         if (!v) return { status: "Pendente", label: "Pendente" };
@@ -238,6 +271,8 @@
             const diagnosticDesc = cleanText(props.DIAGNOSTICO || props.DIAGNOSTIC);
             const pessoasNa = Number(props.PESSOAS_NA_FAMILIA ?? props.PESSOAS_NA ?? 0);
             const rendaPor = Number(props.RENDA_POR_PESSOA ?? props.RENDA_POR_ ?? 0);
+            const sexoInfo = estimarSexo(beneficiary, props.SEXO);
+            const faixa = faixaEtaria(props);
 
             families.push({
                 id: 'fam_' + (i + 1),
@@ -264,6 +299,9 @@
                 diagnosticDesc,
                 pessoasNa,
                 rendaPor,
+                sexo: sexoInfo.sexo,
+                sexoEstimado: sexoInfo.estimado,
+                faixaEtaria: faixa,
                 hasCoords,
                 lat,
                 lng,
@@ -370,6 +408,27 @@
         setEl('dash-step-gapa', `${f2Gapa} famílias`);
         setEl('dash-step-diag', `${f2Diag} famílias`);
         setEl('dash-step-pp', `${f2PP} famílias`);
+
+        // Perfil das famílias (titulares)
+        {
+            const tot = families.length;
+            const pct = n => tot ? `${Math.round((n / tot) * 100)}%` : '';
+            const mulheres = families.filter(f => f.sexo === 'F').length;
+            const homens = families.filter(f => f.sexo === 'M').length;
+            const adultos = families.filter(f => f.faixaEtaria === 'Adulto').length;
+            const idosos = families.filter(f => f.faixaEtaria === 'Idoso').length;
+            const pessoas = families.reduce((s, f) => s + (Number.isFinite(f.pessoasNa) ? f.pessoasNa : 0), 0);
+            setEl('dash-demo-total', tot);
+            setEl('dash-demo-pessoas', pessoas);
+            setEl('dash-demo-mulheres', mulheres); setEl('dash-demo-mulheres-pct', pct(mulheres));
+            setEl('dash-demo-homens', homens); setEl('dash-demo-homens-pct', pct(homens));
+            setEl('dash-demo-adultos', adultos); setEl('dash-demo-adultos-pct', pct(adultos));
+            setEl('dash-demo-idosos', idosos); setEl('dash-demo-idosos-pct', pct(idosos));
+            setWidth('dash-demo-bar-f', tot ? (mulheres / tot) * 100 : 0);
+            setWidth('dash-demo-bar-m', tot ? (homens / tot) * 100 : 0);
+            setWidth('dash-demo-bar-ad', tot ? (adultos / tot) * 100 : 0);
+            setWidth('dash-demo-bar-id', tot ? (idosos / tot) * 100 : 0);
+        }
 
         // Communities Summary Table in Dashboard
         const tbody = document.getElementById('dash-communities-tbody');

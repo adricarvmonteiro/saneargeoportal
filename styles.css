@@ -1076,3 +1076,23 @@ body.is-locked #data-table-drawer { visibility: hidden; }
 
 /* CPF: só no acesso Equipe e quando os dados carregados trazem CPF (definido em app.js) */
 body:not([data-cpf="1"]) .only-cpf { display: none !important; }
+
+/* ---------- Perfil das famílias (Visão Geral) ---------- */
+.demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 900px) { .demo-grid { grid-template-columns: minmax(0, 1fr); } }
+.demo-group { display: flex; flex-direction: column; gap: 10px; }
+.demo-group-label { font-family: var(--font-title); font-weight: 800; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.demo-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.demo-kpi { border-left: 4px solid var(--line-2); }
+.demo-kpi .kpi-label i { margin-right: 4px; }
+.demo-kpi .kpi-label em { font-style: normal; font-weight: 500; color: var(--subtle); }
+.demo-f { border-left-color: var(--ieb-orange); } .demo-f .kpi-label i { color: var(--ieb-orange); }
+.demo-m { border-left-color: var(--ieb-blue); }   .demo-m .kpi-label i { color: var(--ieb-blue); }
+.demo-ad { border-left-color: var(--ieb-green); } .demo-ad .kpi-label i { color: var(--ieb-green-700); }
+.demo-id { border-left-color: var(--ieb-yellow); } .demo-id .kpi-label i { color: #a88a00; }
+.demo-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--line); }
+.demo-bar span { display: block; height: 100%; width: 0; transition: width .6s ease; }
+.demo-bar-f { background: var(--ieb-orange); } .demo-bar-m { background: var(--ieb-blue); }
+.demo-bar-ad { background: var(--ieb-green); } .demo-bar-id { background: var(--ieb-yellow); }
+.demo-note { margin-top: 14px; font-family: var(--font-hand); font-size: 14px; color: var(--ieb-orange-700); display: flex; gap: 6px; align-items: baseline; }
+.demo-note i { color: var(--ieb-orange); }
