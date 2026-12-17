@@ -1049,3 +1049,10 @@ body.is-locked #data-table-drawer { visibility: hidden; }
 }
 .footer-elements img { height: 120px; width: auto; max-width: none; opacity: .9; }
 @media (max-width: 640px) { .footer-elements img { height: 90px; } .footer-elements { height: 48px; } }
+/* Faixa em toda a largura do painel, repetindo a imagem */
+#view-dashboard { overflow-x: hidden; }
+.footer-elements {
+    width: 100vw; margin-left: calc(50% - 50vw);
+    background: url("assets/elementos_visuais.webp") repeat-x center top / auto 120px;
+}
+@media (max-width: 640px) { .footer-elements { background-size: auto 90px; } }
