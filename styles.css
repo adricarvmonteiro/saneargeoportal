@@ -595,6 +595,11 @@ button, [role="button"], label, select { cursor: pointer; }
 }
 .leaflet-control-attribution a { color: var(--ieb-blue) !important; }
 
+/* Régua: durante a medição, camadas e pontos não capturam o clique (ele vai direto para o mapa) */
+.leaflet-container.is-measuring .leaflet-interactive,
+.leaflet-container.is-measuring .leaflet-marker-icon { pointer-events: none !important; cursor: crosshair !important; }
+.leaflet-container.is-measuring { cursor: crosshair !important; }
+
 /* Legenda */
 .legend-control {
     background: rgba(255, 255, 255, .97); backdrop-filter: blur(10px);

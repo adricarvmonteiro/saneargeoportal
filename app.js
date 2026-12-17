@@ -1629,6 +1629,9 @@
         if (btnMeasure) btnMeasure.classList.remove('active');
         if (measureBanner) measureBanner.classList.add('hidden');
         map.getContainer().style.cursor = '';
+        // Devolve a interatividade das camadas (popups, clusters) e o zoom por duplo clique
+        map.getContainer().classList.remove('is-measuring');
+        map.doubleClickZoom.enable();
         if (measureLineLayer) { map.removeLayer(measureLineLayer); measureLineLayer = null; }
         measureMarkerLayer.clearLayers();
         measurePoints = [];
@@ -1642,11 +1645,17 @@
                 btnMeasure.classList.add('active');
                 if (measureBanner) measureBanner.classList.remove('hidden');
                 map.getContainer().style.cursor = 'crosshair';
+                // Polígonos (Porto de Moz, Resex), rios e pontos abrem popup e "seguram" o clique,
+                // impedindo que ele chegue ao mapa. Durante a medição eles deixam de receber cliques.
+                map.closePopup();
+                map.getContainer().classList.add('is-measuring');
+                map.doubleClickZoom.disable();
                 measurePoints = [];
                 measureMarkers = [];
                 measureMarkerLayer.addTo(map);
-                measureLineLayer = L.polyline([], { color: '#34d399', weight: 3.5, dashArray: '6, 8' }).addTo(map);
+                measureLineLayer = L.polyline([], { color: '#8DC63F', weight: 3.5, dashArray: '6, 8', interactive: false }).addTo(map);
                 updateMeasureDisplay();
+                showToast('Régua ativa: clique no mapa para marcar os pontos. Esc encerra.', 'info', 3200);
             } else {
                 stopMeasuring();
             }
@@ -1668,10 +1677,14 @@
         if (!isMeasuring) return;
         measurePoints.push(e.latlng);
         if (measureLineLayer) measureLineLayer.setLatLngs(measurePoints);
-        const pt = L.circleMarker(e.latlng, { radius: 4.5, fillColor: '#10b981', color: '#ffffff', weight: 2, fillOpacity: 1 });
+        const pt = L.circleMarker(e.latlng, { radius: 5, fillColor: '#8DC63F', color: '#0B2A4A', weight: 2, fillOpacity: 1, interactive: false });
         measureMarkerLayer.addLayer(pt);
         measureMarkers.push(pt);
         updateMeasureDisplay();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isMeasuring) stopMeasuring();
     });
 
     const toggleSidebarBtn = document.getElementById('toggle-sidebar');
